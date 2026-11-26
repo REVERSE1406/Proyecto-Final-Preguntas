@@ -1,6 +1,6 @@
 # Avance 1 · Entrevista para la herramienta de staff
 
-El registro conserva las preguntas y las respuestas de la sesión. La última columna contrasta cada hipótesis inicial con su respuesta. Una cuestión que la respuesta deja abierta se identifica con su código S en el PRD.
+El registro conserva las preguntas del Avance 1 y las respuestas confirmadas por el equipo para esta entrega. La última columna contrasta cada hipótesis inicial con su respuesta. Una cuestión que la respuesta deja abierta se identifica con su código S en el PRD.
 
 
 ## Usuarios y perfiles

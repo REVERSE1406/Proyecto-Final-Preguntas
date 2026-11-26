@@ -36,7 +36,7 @@ La primera versión atiende esta edición. El aviso de vencimiento aparece dentr
 
 - **R1 · Administración y acceso.** Los administradores pueden editar todas las tareas del evento, entregan los accesos de forma privada y restablecen el acceso de quien olvida la contraseña.
 - **R2 · Publicación.** Publicar exige título, descripción, lugar, fecha y hora límite y al menos un paso. El administrador puede asignar la tarea después.
-- **R3 · Bajas.** Al desactivar el acceso se conserva el historial. Las tareas pendientes quedan sin asignar hasta su reasignación manual. Si queda otro responsable activo, conserva la asignación y el progreso (S3).
+- **R3 · Bajas.** Al desactivar el acceso se conserva el historial. Cada tarea abierta que pierde a su último responsable queda sin asignar hasta su reasignación manual. Si queda otro responsable activo, conserva la asignación y el progreso (S3).
 - **R4 · Marcar pasos.** Los pasos pueden marcarse en cualquier orden. El estudiante puede desmarcar un paso hasta que confirme la tarea.
 - **R5 · Editar pasos.** Editar un paso marcado reinicia únicamente la marca de ese paso.
 - **R6 · Asignación.** Todos los responsables comparten una lista. Cualquiera puede confirmar cuando todos los pasos están marcados. Una reasignación conserva el avance.
