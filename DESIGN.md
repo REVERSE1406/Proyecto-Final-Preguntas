@@ -1,6 +1,6 @@
 # DESIGN.md · Parte de turno
 
-**Sistema operativo de staff de Interact2Hack · versión 1.0**  
+**Sistema de diseño para el staff de Interact2Hack · versión 1.0**
 **Equipo del proyecto:** Martin Bastidas y Ariel Bourgeat.
 
 ## 1. Nombre, propósito y uso

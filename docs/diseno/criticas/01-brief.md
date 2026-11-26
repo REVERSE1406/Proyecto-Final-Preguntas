@@ -1,7 +1,7 @@
 # Brief del sistema de staff
 
-**Equipo del proyecto:** Martin Bastidas y Ariel Bourgeat.  
-**Personalidad:** directa, legible y coordinada.  
+**Equipo del proyecto:** Martin Bastidas y Ariel Bourgeat.
+**Personalidad:** directa, legible y coordinada.
 **Referente:** el parte de turno de una mesa de acreditaciones. En un relevo, la persona que llega debe reconocer qué falta, quién sigue a cargo y cuándo vence.
 
 El administrador está en un escritorio y necesita comparar muchas tareas. El estudiante trabaja de pie, con el celular en una mano y el material del evento en la otra. El organizador consulta un resumen que le permite atender primero un atraso. La estética pública de Señal Neón 2027 se traslada al staff con la misma identidad y una lectura más tranquila.
