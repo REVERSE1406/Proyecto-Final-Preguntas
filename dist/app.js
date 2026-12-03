@@ -74,7 +74,8 @@
     chosenDay = "",
     month = "",
     busy = false,
-    lastFocus;
+    lastFocus,
+    authMode = "entrar";
   const admin = () => user?.role === "admin",
     student = () => user?.role === "student",
     active = () => db.tasks.filter((t) => !t.archivedAt),
@@ -143,8 +144,13 @@
     const entries = navs.filter(
       ([name]) => user && !user.mustChange && (admin() || name !== "Staff"),
     );
+    const gate = !user || user.mustChange;
     $("top").innerHTML =
-      '<div class="topwrap"><a href="#Tablero" class="brand" aria-label="Interact2Hack, tablero"><img src="assets/logo.png" alt="Interact2Hack"></a><span class="brandline"></span><span class="stafftag">STAFF</span><nav>' +
+      '<div class="topwrap"><a href="#Tablero" class="brand" aria-label="Interact2Hack, tablero"><img src="assets/logo.png" alt="Interact2Hack"></a>' +
+      (gate
+        ? ""
+        : '<span class="brandline"></span><span class="stafftag">STAFF</span>') +
+      "<nav>" +
       entries
         .map(([v, i]) => btn("nav", v, i, v === view ? "nav active" : "nav", v))
         .join("") +
@@ -490,17 +496,64 @@
       "</section>"
     );
   }
+  function authSegments(active) {
+    const items = [
+      ["entrar", "Entrar", "grid"],
+      ["clave", "Clave temporal", "edit"],
+    ];
+    const index = active === "clave" ? 1 : 0;
+    return (
+      '<div class="segmented" role="tablist" aria-label="Entrada única">' +
+      '<span class="segmentedThumb" style="--seg:' +
+      index +
+      '"></span>' +
+      items
+        .map(
+          ([id, label, ico], i) =>
+            '<button type="button" class="segment' +
+            (i === index ? " selected" : "") +
+            '" role="tab" id="auth-' +
+            id +
+            '" aria-selected="' +
+            (i === index ? "true" : "false") +
+            '" aria-controls="auth-panel" tabindex="' +
+            (i === index ? "0" : "-1") +
+            '" data-act="authmode" data-id="' +
+            id +
+            '">' +
+            icon(ico, 16) +
+            esc(label) +
+            "</button>",
+        )
+        .join("") +
+      "</div>"
+    );
+  }
   function auth(change = false) {
     const ready = api.enabled(),
-      disabled = !ready ? " disabled" : "";
+      disabled = !ready ? " disabled" : "",
+      mode = change ? "clave" : authMode,
+      title = change
+        ? "Crea tu clave"
+        : mode === "clave"
+          ? "Clave temporal"
+          : "Iniciar sesión";
+    const intro = change
+      ? "<p>Elige tu contraseña personal para empezar tu turno.</p>"
+      : mode === "clave"
+        ? "<p>Escribe el correo y la clave temporal aquí. Después podrás cambiarla en esta misma pantalla.</p>"
+        : "<p>Administración y estudiantes entran en esta misma pantalla.</p>";
     const form =
-      '<div class="auth"><span class="kicker"><b></b> ACCESO DE STAFF</span><h1>' +
-      (change ? "Crea tu clave" : "Iniciar sesión") +
+      '<div class="auth" id="auth-panel">' +
+      authSegments(mode) +
+      "<h1>" +
+      title +
       '</h1><form data-form="' +
       (change ? "password" : "login") +
       '">' +
+      intro +
       (change
-        ? "<p>Elige tu contraseña personal para empezar tu turno.</p>"
+        ? ""
         : '<label>Correo electrónico<input required type="email" name="email" autocomplete="username" placeholder="nombre@correo.com"></label>') +
       "<label>" +
       (change ? "Nueva contraseña · mínimo 10 caracteres" : "Contraseña") +
@@ -768,6 +821,12 @@
     window.scrollTo(0, 0);
   }
   async function action(a, id) {
+    if (a === "authmode") {
+      if (!user?.mustChange) authMode = id === "clave" ? "clave" : "entrar";
+      render();
+      document.getElementById("auth-" + (user?.mustChange ? "clave" : authMode))?.focus();
+      return;
+    }
     if (a === "close") return close();
     if (a === "nav") return go(id);
     if (a === "filter") {
@@ -915,6 +974,14 @@
       busy = false;
     }
   }
+  document.addEventListener("keydown", (e) => {
+    if (!e.target.closest(".segment")) return;
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End")
+      return;
+    e.preventDefault();
+    const id = e.key === "ArrowLeft" || e.key === "Home" ? "entrar" : "clave";
+    guarded(() => action("authmode", id));
+  });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
     if (b) {
