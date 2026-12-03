@@ -17,7 +17,7 @@ const browser = vm.createContext({
   Date: TestDate, crypto: webcrypto, TextEncoder,
   localStorage: memoryStore(), sessionStorage: memoryStore()
 });
-const script = readFileSync(new URL('../../../dist/demo.js', import.meta.url), 'utf8');
+const script = readFileSync(new URL('../../../tests/fixtures/demo.js', import.meta.url), 'utf8');
 const demo = vm.runInContext(script + '\nDemo', browser);
 const future = minutes => new Date(demo.now().getTime() + minutes * 60000).toISOString();
 const admin = await demo.session();
@@ -91,4 +91,15 @@ await demo.logout();
 await demo.login(ana.email, 'Staff!2027-Demo');
 wallClock += 60000;
 assert.throws(() => demo.openTask(limitTask.id));
+await demo.logout();
+await demo.login(admin.email, 'Turno!2027-Demo');
+await demo.createTask({ ...scenario, title:'Salir antes del límite', due:future(1) });
+const closed = (await demo.load()).tasks.find(t => t.title === 'Salir antes del límite');
+await demo.logout();
+await demo.login(ana.email,'Staff!2027-Demo');
+await demo.openTask(closed.id);
+await demo.closeTask();
+wallClock += 60000;
+assert.throws(() => demo.openTask(closed.id));
+assert.throws(() => demo.toggleStep(closed.id,closed.steps[0].id,true));
 console.log('03 · El cierre suma una tarea. Abrir una tarea pendiente en el instante exacto del límite se rechaza.');
