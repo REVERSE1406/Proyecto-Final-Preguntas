@@ -1,0 +1,4 @@
+project_id = "interact2hack-staff"
+[functions.staff-access]
+# La función autentica cada petición con Auth.getUser y valida los permisos en la BD.
+verify_jwt = false
