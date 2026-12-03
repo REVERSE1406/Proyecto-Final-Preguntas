@@ -12,7 +12,7 @@
 | 5–6 | Administración | Volver al tablero, seleccionar la fecha y Salón Azul. Comparar el total de completadas con el inicial. Mostrar otra tarea por vencer y una vencida. Explicar el caso de quien empezó a las 14:50 y mantiene la tarea abierta después de las 15:00. |
 | 6–7 | Integrante que presenta | «Para este avance priorizamos asignar, ejecutar y reconocer retrasos. El siguiente paso es ensayar la jornada con varios celulares. La foto de evidencia queda como opcional para una siguiente versión». |
  
-Quien toma notas conserva el texto del cliente y su contexto. Antes de la presentación, ensayar el cambio de cuenta. Para una demostración compartida entre dos dispositivos, conectar ambos al mismo proyecto de Supabase.
+Quien toma notas conserva el texto del cliente y su contexto. Antes de la presentación, configurar el proyecto de Supabase, preparar dos cuentas reales de prueba y ensayar el cambio de cuenta. Conectar los dos dispositivos a la misma aplicación para comprobar el avance compartido.
 
 ## Preguntas para los tres minutos finales
 

@@ -1,0 +1,1096 @@
+(() => {
+  "use strict";
+  const api = window.Live;
+  const $ = (id) => document.getElementById(id),
+    esc = (v) =>
+      String(v ?? "").replace(
+        /[&<>"']/g,
+        (c) =>
+          ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          })[c],
+      );
+  const paths = {
+    grid: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
+    task: "M8 5h12 M8 12h12 M8 19h12 M3 4l1 1 2-2 M3 11l1 1 2-2 M3 18l1 1 2-2",
+    cal: "M3 6h18v15H3z M7 3v6 M17 3v6 M3 11h18",
+    pin: "M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0z M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+    users:
+      "M15 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M3 21v-2a8 8 0 0 1 16 0v2 M17 4a4 4 0 0 1 0 8 M20 15q3 1 3 5",
+    clock: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 6v6l4 2",
+    plus: "M12 4v16 M4 12h16",
+    check: "M4 12l5 5L20 6",
+    chev: "M9 5l7 7-7 7",
+    down: "M6 9l6 6 6-6",
+    bolt: "M14 2L4 14h7l-1 8L21 9h-8z",
+    flag: "M4 22V3 M5 4q4-3 8 0t8 0v9q-4 3-8 0t-8 0",
+    warn: "M12 3L2 21h20z M12 9v5 M12 17v1",
+    cross: "M5 5l14 14 M19 5L5 19",
+    disc: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
+    edit: "M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4",
+    exit: "M10 4H3v16h7 M9 12h12 M16 7l5 5-5 5",
+    filter: "M3 6h18 M6 12h12 M9 18h6",
+    activity: "M2 13h4l3-8 5 15 3-8h5",
+  };
+  const icon = (k, n = 18) =>
+    '<svg aria-hidden="true" width="' +
+    n +
+    '" height="' +
+    n +
+    '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="' +
+    paths[k] +
+    '"/></svg>';
+  const now = () => new Date(),
+    fmt = (d, opt) =>
+      new Intl.DateTimeFormat("es-EC", {
+        timeZone: "America/Guayaquil",
+        ...opt,
+      }).format(new Date(d)),
+    time = (d) =>
+      fmt(d, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }),
+    date = (d) => fmt(d, { day: "numeric", month: "short" }),
+    isoDay = (d) =>
+      new Intl.DateTimeFormat("sv-SE", {
+        timeZone: "America/Guayaquil",
+      }).format(new Date(d));
+  const navs = [
+    ["Tablero", "grid"],
+    ["Tareas", "task"],
+    ["Calendario", "cal"],
+    ["Lugares", "pin"],
+    ["Staff", "users"],
+  ];
+  let user,
+    db = { tasks: [], users: [], places: [] },
+    view = "Tablero",
+    filter = "Todas",
+    placeFilter = "",
+    personFilter = "",
+    selected = "",
+    chosenDay = "",
+    month = "",
+    busy = false,
+    lastFocus;
+  const admin = () => user?.role === "admin",
+    student = () => user?.role === "student",
+    active = () => db.tasks.filter((t) => !t.archivedAt),
+    place = (id) => db.places.find((p) => p.id === id)?.name || "Lugar",
+    person = (id) => db.users.find((p) => p.id === id)?.name || "Staff",
+    initials = (name) =>
+      name
+        .split(" ")
+        .slice(0, 2)
+        .map((w) => w[0])
+        .join("")
+        .toUpperCase();
+  function execution(t) {
+    return t.completedAt
+      ? "Completada"
+      : !t.assignees.length
+        ? "No asignada"
+        : t.steps.some((s) => s.done)
+          ? "En progreso"
+          : "Pendiente";
+  }
+  function state(t) {
+    if (t.completedAt) return "Completada";
+    if (new Date(t.due) <= now()) return "Vencida";
+    if (!t.assignees.length) return "No asignada";
+    return t.steps.some((s) => s.done) ? "En progreso" : "Pendiente";
+  }
+  const soon = (t) =>
+    !t.completedAt &&
+    new Date(t.due) > now() &&
+    new Date(t.due) - now() <= 7200000;
+  const statusInfo = {
+    "No asignada": ["disc", "neutral"],
+    "En progreso": ["activity", "purple"],
+    Pendiente: ["disc", "neutral"],
+    Completada: ["check", "green"],
+    Vencida: ["warn", "red"],
+    "Por vencer": ["clock", "amber"],
+    Tardía: ["clock", "red"],
+  };
+  function badge(s) {
+    const [i, c] = statusInfo[s];
+    return '<span class="badge ' + c + '">' + icon(i, 13) + esc(s) + "</span>";
+  }
+  const btn = (action, label, ico = "", cls = "", id = "") =>
+    '<button class="' +
+    cls +
+    '" data-act="' +
+    action +
+    '" data-id="' +
+    esc(id) +
+    '">' +
+    (ico ? icon(ico) : "") +
+    esc(label) +
+    "</button>";
+  const message = (t) => {
+    $("notice").textContent = t;
+    $("notice").classList.add("show");
+    clearTimeout(message.timer);
+    message.timer = setTimeout(
+      () => $("notice").classList.remove("show"),
+      4500,
+    );
+  };
+  function top() {
+    const entries = navs.filter(
+      ([name]) => user && !user.mustChange && (admin() || name !== "Staff"),
+    );
+    $("top").innerHTML =
+      '<div class="topwrap"><a href="#Tablero" class="brand" aria-label="Interact2Hack, tablero"><img src="assets/logo.png" alt="Interact2Hack"></a><span class="brandline"></span><span class="stafftag">STAFF</span><nav>' +
+      entries
+        .map(([v, i]) => btn("nav", v, i, v === view ? "nav active" : "nav", v))
+        .join("") +
+      "</nav>" +
+      (user
+        ? '<button class="profile" data-act="profile" aria-label="Cuenta de ' +
+          esc(user.name) +
+          '"><span class="avatar">' +
+          esc(admin() ? "AD" : initials(user.name)) +
+          "</span><span>" +
+          esc(admin() ? "Admin" : user.name.split(" ")[0]) +
+          "</span>" +
+          icon("down", 14) +
+          "</button>"
+        : "") +
+      "</div>";
+  }
+  function row(t) {
+    const s = state(t),
+      done = t.steps.filter((x) => x.done).length;
+    return (
+      '<button class="taskrow" data-act="detail" data-id="' +
+      esc(t.id) +
+      '"><span class="taskicon ' +
+      statusInfo[s][1] +
+      '">' +
+      icon(
+        s === "Vencida"
+          ? "clock"
+          : s === "En progreso"
+            ? "activity"
+            : s === "Completada"
+              ? "check"
+              : "task",
+        21,
+      ) +
+      '</span><span class="rowtext"><strong>' +
+      esc(t.title) +
+      "</strong><small>" +
+      icon("pin", 13) +
+      esc(place(t.placeId)) +
+      " <i>·</i> " +
+      esc(time(t.due)) +
+      " <i>·</i> " +
+      esc(date(t.due)) +
+      "</small><small>" +
+      esc(t.assignees.map(person).join(", ") || "Sin asignar") +
+      " <i>·</i> " +
+      done +
+      "/" +
+      t.steps.length +
+      ' pasos</small></span><span class="rowstate">' +
+      badge(s) +
+      "</span>" +
+      icon("chev", 15) +
+      "</button>"
+    );
+  }
+  function matches(t, f) {
+    return f === "Todas" || (f === "Por vencer" ? soon(t) : state(t) === f);
+  }
+  function sorted() {
+    return [...active()].sort(
+      (a, b) =>
+        Number(!!a.completedAt) - Number(!!b.completedAt) ||
+        new Date(a.due) - new Date(b.due),
+    );
+  }
+  const empty = (t) =>
+    '<div class="empty">' + icon("task", 25) + "<p>" + esc(t) + "</p></div>";
+  function progress(ts) {
+    let n = ts.filter((t) => t.completedAt).length,
+      p = ts.length ? Math.round((100 * n) / ts.length) : 0;
+    return (
+      '<button class="progressCard panel" data-act="filtergo" data-id="Completada"><span class="eyeline">' +
+      icon("activity") +
+      ' CUMPLIMIENTO</span><strong class="percent">' +
+      p +
+      '<small>%</small></strong><span class="segments" style="--pct:' +
+      p +
+      '%"></span><span class="caption">' +
+      (ts.length
+        ? "<b>" + n + " de " + ts.length + "</b> tareas completadas"
+        : "Sin tareas para calcular") +
+      "</span></button>"
+    );
+  }
+  const sectionHead = (title, action = "", label = "") =>
+    '<div class="sectionhead"><h2>' +
+    title +
+    "</h2>" +
+    (action ? btn("nav", label, "", "textBtn", action) : "") +
+    "</div>";
+  const filters = (all = false) =>
+    '<div class="chips">' +
+    (all
+      ? [
+          "Todas",
+          "Por vencer",
+          "Vencida",
+          "En progreso",
+          "Pendiente",
+          "No asignada",
+          "Completada",
+          ...(admin()?["Archivadas"]:[]),
+        ]
+      : ["Todas", "Por vencer", "Vencida", "Completada"]
+    )
+      .map((f) =>
+        btn(
+          "filter",
+          ({
+            Vencida: "Vencidas",
+            Completada: "Completadas",
+            Pendiente: "Pendientes",
+            "No asignada": "Sin asignar",
+          }[f] || f) +
+            "  " +
+            (f==="Archivadas"?db.tasks.filter(t=>t.archivedAt):active().filter((t) => matches(t, f))).length,
+          "",
+          filter === f ? "chip selected" : "chip",
+          f,
+        ),
+      )
+      .join("") +
+    "</div>";
+  function venue(p) {
+    return (
+      '<button class="venue" data-act="placego" data-id="' +
+      esc(p.id) +
+      '"><span class="venueIcon">' +
+      icon("pin") +
+      "</span><span><b>" +
+      esc(p.name) +
+      "</b><small>" +
+      active().filter((t) => t.placeId === p.id).length +
+      " tareas</small></span>" +
+      icon("chev", 14) +
+      "</button>"
+    );
+  }
+  function heading(title, side = "") {
+    return (
+      '<div class="heading"><div class="titleGroup"><span class="kicker"><b></b> OPERACIONES DE STAFF</span><h1>' +
+      esc(title) +
+      "</h1></div>" +
+      side +
+      "</div>"
+    );
+  }
+  function dashboard() {
+    const ts = active(),
+      d = now(),
+      day = isoDay(d),
+      eventDay =
+        day === "2027-02-19"
+          ? "01"
+          : day === "2027-02-20"
+            ? "02"
+            : day === "2027-02-21"
+              ? "03"
+              : "";
+    const list = sorted().filter((t) => matches(t, filter));
+    return (
+      heading(
+        student() ? "Mi turno" : "Panel de turno",
+        admin() ? btn("new", "Nueva tarea", "plus", "primary") : "",
+      ) +
+      '<div class="heroGrid"><article class="hero"><div class="heroImage"></div><div class="heroInk"></div><div class="heroContents"><span class="eventTag"><span></span> INTERACT2HACK 2027</span><h2>' +
+      (eventDay ? "JORNADA " + eventDay : "JORNADA DE STAFF") +
+      '</h2><div class="heroMeta"><span>' +
+      icon("cal", 16) +
+      esc(fmt(d, { weekday: "long", day: "numeric", month: "long" })) +
+      "</span><span>" +
+      icon("pin", 16) +
+      "Campus USFQ</span></div></div></article>" +
+      progress(ts) +
+      '</div><div class="lower"><section class="panel queue">' +
+      sectionHead("Cola de tareas", "Tareas", "Ver todas") +
+      filters() +
+      list.slice(0, 4).map(row).join("") +
+      (!list.length ? empty("No hay tareas en este estado.") : "") +
+      '</section><section class="panel venues">' +
+      sectionHead("Lugares", "Lugares", "Ver lugares") +
+      db.places.slice(0, 4).map(venue).join("") +
+      "</section></div>"
+    );
+  }
+  function tasks() {
+    const source=filter==="Archivadas"&&admin()?db.tasks.filter(t=>t.archivedAt):sorted();
+    const list = source.filter(
+      (t) =>
+        (filter==="Archivadas"||matches(t, filter)) &&
+        (!placeFilter || placeFilter === t.placeId) &&
+        (!personFilter || t.assignees.includes(personFilter)),
+    );
+    return (
+      heading(
+        student() ? "Mis tareas" : "Tareas",
+        admin() ? btn("new", "Nueva tarea", "plus", "primary") : "",
+      ) +
+      '<section class="panel listing">' +
+      filters(true) +
+      '<div class="toolbar"><label>Lugar<select id="placefilter"><option value="">Todos los lugares</option>' +
+      db.places
+        .map(
+          (p) =>
+            '<option value="' +
+            esc(p.id) +
+            '" ' +
+            (p.id === placeFilter ? "selected" : "") +
+            ">" +
+            esc(p.name) +
+            "</option>",
+        )
+        .join("") +
+      "</select></label>" +
+      (!student()
+        ? '<label>Responsable<select id="personfilter"><option value="">Todo el staff</option>' +
+          db.users
+            .filter((u) => u.role === "student")
+            .map(
+              (u) =>
+                '<option value="' +
+                esc(u.id) +
+                '" ' +
+                (u.id === personFilter ? "selected" : "") +
+                ">" +
+                esc(u.name) +
+                "</option>",
+            )
+            .join("") +
+          "</select></label>"
+        : "") +
+      "</div>" +
+      list.map(row).join("") +
+      (!list.length ? empty("No hay tareas con estos filtros.") : "") +
+      "</section>"
+    );
+  }
+  function venues() {
+    return (
+      heading(
+        "Lugares",
+        admin() ? btn("editplace", "Nuevo lugar", "plus", "primary") : "",
+      ) +
+      '<div class="tileGrid">' +
+      db.places
+        .map(
+          (p) =>
+            '<article class="panel">' +
+            venue(p) +
+            (admin()
+              ? btn("editplace", "Editar nombre", "edit", "smallbtn", p.id)
+              : "") +
+            "</article>",
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+  function staff() {
+    return (
+      heading(
+        "Equipo de staff",
+        btn("user", "Crear usuario", "plus", "primary"),
+      ) +
+      '<div class="tileGrid">' +
+      db.users
+        .filter((u) => u.role === "student")
+        .map(
+          (u) =>
+            '<article class="panel staffcard"><span class="avatar">' +
+            esc(initials(u.name)) +
+            "</span><strong>" +
+            esc(u.name) +
+            "</strong><small>" +
+            esc(u.email) +
+            "</small>" +
+            btn(
+              "staffgo",
+              active().filter((t) => t.assignees.includes(u.id)).length +
+                " tareas asignadas",
+              "task",
+              "",
+              u.id,
+            ) +
+            btn("reset", "Restablecer clave", "edit", "", u.id) +
+            "</article>",
+        )
+        .join("") +
+      "</div>"
+    );
+  }
+  function calendar() {
+    chosenDay ||= isoDay(now());
+    month ||= chosenDay.slice(0, 7);
+    const start = new Date(month + "-01T12:00:00Z"),
+      offset = (start.getUTCDay() + 6) % 7,
+      total = new Date(
+        Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0),
+      ).getUTCDate();
+    const ts = active(),
+      list = sorted().filter((t) => isoDay(t.due) === chosenDay);
+    return (
+      heading(
+        "Calendario",
+        admin() ? btn("new", "Nueva tarea", "plus", "primary") : "",
+      ) +
+      '<section class="panel calendar"><div class="sectionhead"><h2>' +
+      esc(fmt(start, { month: "long", year: "numeric" })) +
+      "</h2><div>" +
+      btn("prev", "‹", "", "square") +
+      btn("today", "Hoy", "", "smallbtn") +
+      btn("next", "›", "", "square") +
+      '</div></div><div class="calgrid">' +
+      ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
+        .map((x) => "<b>" + x + "</b>")
+        .join("") +
+      "<span></span>".repeat(offset) +
+      Array.from({ length: total }, (_, i) => {
+        const day = month + "-" + String(i + 1).padStart(2, "0"),
+          n = ts.filter((t) => isoDay(t.due) === day).length;
+        return (
+          '<button class="day ' +
+          (chosenDay === day ? "selected" : "") +
+          '" data-act="day" data-id="' +
+          day +
+          '" aria-label="' +
+          day +
+          ", " +
+          n +
+          ' tareas">' +
+          (i + 1) +
+          (n ? "<small>" + n + "<em> tareas</em></small>" : "") +
+          "</button>"
+        );
+      }).join("") +
+      '</div></section><section class="panel daytasks">' +
+      sectionHead("Tareas del " + esc(date(chosenDay + "T12:00:00Z"))) +
+      list.map(row).join("") +
+      (!list.length ? empty("No hay tareas para este día.") : "") +
+      "</section>"
+    );
+  }
+  function auth(change = false) {
+    const ready = api.enabled(),
+      disabled = !ready ? " disabled" : "";
+    const form =
+      '<div class="auth"><span class="kicker"><b></b> ACCESO DE STAFF</span><h1>' +
+      (change ? "Crea tu clave" : "Iniciar sesión") +
+      '</h1><form data-form="' +
+      (change ? "password" : "login") +
+      '">' +
+      (change
+        ? "<p>Elige tu contraseña personal para empezar tu turno.</p>"
+        : '<label>Correo electrónico<input required type="email" name="email" autocomplete="username" placeholder="nombre@correo.com"></label>') +
+      "<label>" +
+      (change ? "Nueva contraseña · mínimo 10 caracteres" : "Contraseña") +
+      '<input type="password" required ' +
+      (change
+        ? 'minlength="10" autocomplete="new-password"'
+        : 'autocomplete="current-password"') +
+      ' name="password"></label><button class="primary"' +
+      disabled +
+      ">" +
+      icon("grid") +
+      (change ? "Guardar y entrar" : "Entrar al tablero") +
+      "</button>" +
+      (!ready
+        ? '<div class="configuration">' +
+          icon("clock", 14) +
+          " Activación pendiente de Supabase</div>"
+        : "") +
+      '<p role="alert" class="error"></p></form></div>';
+    return (
+      '<section class="authLayout"><div class="authArt"><div class="heroImage"></div><div class="heroInk"></div><div class="authContent"><span class="eventTag"><span></span> INTERACT2HACK 2027</span><div class="authTitle">PARTE<br>DE TURNO<span style="color:var(--purple)">.</span></div><div class="heroMeta"><span>' +
+      icon("cal", 16) +
+      "19–21 FEB 2027</span><span>" +
+      icon("pin", 16) +
+      "Campus USFQ</span></div></div></div>" +
+      form +
+      "</section>"
+    );
+  }
+  function render() {
+    top();
+    $("main").innerHTML = !user
+      ? auth()
+      : user.mustChange
+        ? auth(true)
+        : (
+            {
+              Tablero: dashboard,
+              Tareas: tasks,
+              Calendario: calendar,
+              Lugares: venues,
+              Staff: staff,
+            }[view] || dashboard
+          )();
+  }
+  async function refresh() {
+    if (user && !user.mustChange) db = await api.load();
+    render();
+  }
+  function modal(title, content, kicker = "PARTE DE TURNO") {
+    const d = $("dialog");
+    if (!d.open) lastFocus = document.activeElement;
+    d.innerHTML =
+      '<div class="modalhead"><div><span class="kicker">' +
+      esc(kicker) +
+      "</span><h2>" +
+      esc(title) +
+      "</h2></div>" +
+      btn("close", "×", "", "square") +
+      "</div>" +
+      content +
+      '<p class="error" role="alert"></p>';
+    if (!d.open) d.showModal();
+  }
+  function close() {
+    if ($("dialog").open) $("dialog").close();
+    selected = "";
+  }
+  $("dialog").addEventListener("close", () => {
+    selected = "";
+    api.closeTask?.().catch(error);
+    lastFocus?.focus?.();
+  });
+  const field = (label, name, type = "text", required = true, value = "") =>
+    "<label>" +
+    esc(label) +
+    '<input name="' +
+    name +
+    '" type="' +
+    type +
+    '" ' +
+    (required ? "required" : "") +
+    ' value="' +
+    esc(value) +
+    '"></label>';
+  const picks = (arr, name, chosen = [], multi = false) =>
+    '<div class="picks">' +
+    arr
+      .map(
+        (o) =>
+          '<label><input type="' +
+          (multi ? "checkbox" : "radio") +
+          '" name="' +
+          name +
+          '" value="' +
+          esc(o.id) +
+          '" ' +
+          (chosen.includes(o.id) ? "checked" : "") +
+          " " +
+          (!multi ? "required" : "") +
+          "><span>" +
+          icon(name === "placeId" ? "pin" : "users", 15) +
+          esc(o.name) +
+          "</span></label>",
+      )
+      .join("") +
+    "</div>";
+  function newtask() {
+    const d = chosenDay || isoDay(now());
+    modal(
+      "Nueva tarea",
+      '<form data-form="task">' +
+        field("Nombre de la tarea", "title") +
+        '<label>Instrucciones<textarea required name="description" rows="2"></textarea></label><fieldset><legend>Lugar</legend>' +
+        picks(db.places, "placeId") +
+        '</fieldset><div class="twocol">' +
+        field("Fecha límite", "date", "date", true, d) +
+        field("Hora límite · Ecuador", "time", "time", true, "16:00") +
+        "</div><fieldset><legend>Responsables · opcional</legend>" +
+        picks(
+          db.users.filter((u) => u.role === "student"),
+          "people",
+          [],
+          true,
+        ) +
+        '</fieldset><label>Checklist · un paso por línea<textarea required rows="3" name="steps" placeholder="Ordenar las credenciales"></textarea></label><label class="notebox">Observaciones · opcional<textarea name="notes" rows="2"></textarea></label><button class="primary">' +
+        icon("plus") +
+        "Crear tarea</button></form>",
+      "ADMINISTRACIÓN",
+    );
+  }
+  function editTask(t) {
+    const steps = t.steps
+      .map(
+        (s) =>
+          '<label>Paso<input name="step" required data-sid="' +
+          esc(s.id) +
+          '" value="' +
+          esc(s.text) +
+          '"></label>',
+      )
+      .join("");
+    modal(
+      "Editar tarea",
+      '<form data-form="edit" data-id="' +
+        esc(t.id) +
+        '">' +
+        field("Nombre de la tarea", "title", "text", true, t.title) +
+        '<label>Instrucciones<textarea required name="description">' +
+        esc(t.description) +
+        "</textarea></label><fieldset><legend>Lugar</legend>" +
+        picks(db.places, "placeId", [t.placeId]) +
+        '</fieldset><div class="twocol">' +
+        field("Fecha límite", "date", "date", true, isoDay(t.due)) +
+        field("Hora límite · Ecuador", "time", "time", true, time(t.due)) +
+        "</div><fieldset><legend>Responsables</legend>" +
+        picks(
+          db.users.filter((u) => u.role === "student"),
+          "people",
+          t.assignees,
+          true,
+        ) +
+        "</fieldset>" +
+        steps +
+        '<label>Pasos adicionales · uno por línea<textarea name="extra" rows="2"></textarea></label><label class="notebox">Observaciones · opcional<textarea name="notes" rows="2">' +
+        esc(t.notes) +
+        '</textarea></label><button class="primary">Guardar cambios</button></form>',
+      "ADMINISTRACIÓN",
+    );
+  }
+  function detail(t) {
+    const done = t.steps.filter((s) => s.done).length,
+      editable = student() && !t.completedAt;
+    modal(
+      t.title,
+      '<div class="badges">' +
+        badge(execution(t)) +
+        (state(t) === "Vencida" ? badge("Vencida") : "") +
+        (soon(t) ? badge("Por vencer") : "") +
+        (t.completedAt && new Date(t.completedAt) > new Date(t.due)
+          ? badge("Tardía")
+          : "") +
+        "</div><p>" +
+        esc(t.description) +
+        '</p><div class="facts"><span>' +
+        icon("pin") +
+        esc(place(t.placeId)) +
+        "</span><span>" +
+        icon("clock") +
+        esc(date(t.due)) +
+        " · " +
+        time(t.due) +
+        " (EC)</span><span>" +
+        icon("users") +
+        esc(t.assignees.map(person).join(", ") || "Sin asignar") +
+        '</span></div><div class="sectionhead"><h3>Checklist</h3><b>' +
+        done +
+        " / " +
+        t.steps.length +
+        '</b></div><progress max="' +
+        Math.max(1, t.steps.length) +
+        '" value="' +
+        done +
+        '"></progress><div class="checklist">' +
+        t.steps
+          .map(
+            (s) =>
+              '<label><input type="checkbox" data-step="' +
+              esc(s.id) +
+              '" ' +
+              (s.done ? "checked" : "") +
+              " " +
+              (editable ? "" : "disabled") +
+              "><span>" +
+              esc(s.text) +
+              "</span></label>",
+          )
+          .join("") +
+        "</div>" +
+        (t.notes || t.observations?.length || editable
+          ? "<h3>Observaciones</h3>" +
+            (t.notes ? "<p>" + esc(t.notes) + "</p>" : "") +
+            (t.observations || [])
+              .map(
+                (o) =>
+                  "<p><b>" +
+                  esc(person(o.userId)) +
+                  "</b> · " +
+                  esc(o.text) +
+                  "</p>",
+              )
+              .join("") +
+            (editable
+              ? '<form data-form="observe"><label>Nueva observación<textarea required rows="2" name="text"></textarea></label><button>Guardar observación</button></form>'
+              : "")
+          : "") +
+        (editable
+          ? '<button class="primary full" data-act="confirm" ' +
+            (done !== t.steps.length ? "disabled" : "") +
+            ">" +
+            icon("check") +
+            "Confirmar ejecución</button>"
+          : "") +
+        (admin()&&!t.archivedAt
+          ? '<div class="actionbar">' +
+            (!t.completedAt
+              ? btn("edittask", "Editar tarea", "edit", "", t.id) +
+                " " +
+                btn("assign", "Asignar responsables", "users", "", t.id)
+              : "") +
+            btn("archive", "Archivar", "", "", t.id) +
+            "</div>"
+          : ""),
+      "FICHA DE TAREA",
+    );
+    selected = t.id;
+  }
+  function go(v) {
+    close();
+    view = v;
+    filter = "Todas";
+    placeFilter = "";
+    personFilter = "";
+    render();
+    window.scrollTo(0, 0);
+  }
+  async function action(a, id) {
+    if (a === "close") return close();
+    if (a === "nav") return go(id);
+    if (a === "filter") {
+      filter = id;
+      return render();
+    }
+    if (a === "filtergo" || a === "placego" || a === "staffgo") {
+      go("Tareas");
+      if (a === "filtergo") filter = id;
+      if (a === "placego") placeFilter = id;
+      if (a === "staffgo") personFilter = id;
+      return render();
+    }
+    if (a === "day") {
+      chosenDay = id;
+      return render();
+    }
+    if (a === "today") {
+      chosenDay = isoDay(now());
+      month = chosenDay.slice(0, 7);
+      return render();
+    }
+    if (a === "prev" || a === "next") {
+      const d = new Date(month + "-01T12:00Z");
+      d.setUTCMonth(d.getUTCMonth() + (a === "next" ? 1 : -1));
+      month = d.toISOString().slice(0, 7);
+      chosenDay = month + "-01";
+      return render();
+    }
+    if (a === "profile")
+      return modal(
+        user.name,
+        "<p>" +
+          esc(user.email) +
+          "</p>" +
+          btn("logout", "Cerrar sesión", "exit"),
+      );
+    if (a === "logout") {
+      try { await api.logout(); } finally { user=null;db={users:[],places:[],tasks:[]};go("Tablero"); }
+      return;
+    }
+    if (a === "detail") {
+      if (student()) {
+        await api.openTask(id);
+        db = await api.load();
+      }
+      return detail(db.tasks.find((t) => t.id === id));
+    }
+    if (a === "edittask" && admin())
+      return editTask(db.tasks.find((t) => t.id === id));
+    if (a === "reset" && admin())
+      return modal(
+        "Restablecer acceso",
+        "<p>Se reemplazará la contraseña de " +
+          esc(person(id)) +
+          " y deberá elegir una nueva al ingresar.</p>" +
+          btn("doReset", "Generar clave temporal", "", "primary", id),
+      );
+    if (a === "doReset" && admin()) {
+      const r = await api.resetUser(id);
+      return modal(
+        "Clave temporal",
+        "<p>Entrega esta clave en privado a " +
+          esc(person(id)) +
+          ".</p><code>" +
+          esc(r.password) +
+          "</code>",
+      );
+    }
+    if (a === "new" && admin()) return newtask();
+    if (a === "confirm") {
+      await api.completeTask(selected);
+      close();
+      await refresh();
+      return message("Ejecución confirmada. El tablero ya está actualizado.");
+    }
+    if (a === "editplace" && admin())
+      return modal(
+        id ? "Editar lugar" : "Nuevo lugar",
+        '<form data-form="place" data-id="' +
+          esc(id) +
+          '">' +
+          field(
+            "Nombre del lugar",
+            "name",
+            "text",
+            true,
+            db.places.find((p) => p.id === id)?.name,
+          ) +
+          '<button class="primary">Guardar lugar</button></form>',
+      );
+    if (a === "user" && admin())
+      return modal(
+        "Crear usuario",
+        '<form data-form="user">' +
+          field("Nombre completo", "name") +
+          field("Correo del estudiante", "email", "email") +
+          '<p>Recibirá una clave temporal que deberá cambiar al ingresar.</p><button class="primary">Generar acceso</button></form>',
+      );
+    if (a === "assign" && admin()) {
+      const t = db.tasks.find((t) => t.id === id);
+      return modal(
+        "Asignar responsables",
+        '<form data-form="assign" data-id="' +
+          esc(id) +
+          '">' +
+          picks(
+            db.users.filter((u) => u.role === "student"),
+            "people",
+            t.assignees,
+            true,
+          ) +
+          '<button class="primary">Guardar asignación</button></form>',
+      );
+    }
+    if (a === "archive" && admin())
+      return modal(
+        "Archivar tarea",
+        "<p>Se retirará del tablero y se conservará su historial.</p>" +
+          btn("doArchive", "Confirmar archivo", "", "primary", id),
+      );
+    if (a === "doArchive") {
+      await api.archiveTask(id);
+      close();
+      await refresh();
+      message("Tarea archivada.");
+    }
+  }
+  function error(e) {
+    const text = e.message || "No se pudo guardar. Revisa tu conexión.";
+    const el = $("dialog").open
+      ? $("dialog").querySelector(".error")
+      : $("main").querySelector(".error");
+    if (el) el.textContent = text;
+    else message(text);
+  }
+  async function guarded(fn) {
+    if (busy) return;
+    busy = true;
+    try {
+      await fn();
+    } catch (e) {
+      error(e);
+    } finally {
+      busy = false;
+    }
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (b) {
+      e.preventDefault();
+      guarded(() => action(b.dataset.act, b.dataset.id || ""));
+    } else if (e.target.closest(".brand")) {
+      e.preventDefault();
+      go("Tablero");
+    }
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.id === "placefilter") {
+      placeFilter = e.target.value;
+      render();
+    }
+    if (e.target.id === "personfilter") {
+      personFilter = e.target.value;
+      render();
+    }
+    if (e.target.dataset.step) {
+      const el = e.target,
+        value = el.checked;
+      el.checked = !value;
+      guarded(async () => {
+        await api.toggleStep(selected, el.dataset.step, value);
+        await refresh();
+        detail(db.tasks.find((t) => t.id === selected));
+      });
+    }
+  });
+  document.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const f = e.target,
+      d = new FormData(f),
+      v = (k) => String(d.get(k) || "").trim(),
+      id = f.dataset.id;
+    guarded(async () => {
+      switch (f.dataset.form) {
+        case "login":
+          user = await api.login(v("email"), String(d.get("password")));
+          break;
+        case "password":
+          await api.changePassword(String(d.get("password")));
+          user = await api.session();
+          break;
+        case "task": {
+          const steps = v("steps")
+            .split(/\r?\n/)
+            .map((s) => s.trim())
+            .filter(Boolean);
+          if (!steps.length || !v("title") || !v("description"))
+            throw Error("Escribe un título, instrucciones y al menos un paso.");
+          await api.createTask({
+            title: v("title"),
+            description: v("description"),
+            placeId: v("placeId"),
+            due: new Date(
+              v("date") + "T" + v("time") + ":00-05:00",
+            ).toISOString(),
+            assignees: d.getAll("people"),
+            steps,
+            notes: v("notes"),
+          });
+          go("Tareas");
+          message("Tarea creada.");
+          break;
+        }
+        case "edit": {
+          const steps = [...f.querySelectorAll("input[name=step]")].map(
+            (el) => ({ id: el.dataset.sid, text: el.value.trim() }),
+          );
+          steps.push(
+            ...v("extra")
+              .split(/\r?\n/)
+              .map((x) => x.trim())
+              .filter(Boolean)
+              .map((text) => ({ text })),
+          );
+          await api.editTask(id, {
+            title: v("title"),
+            description: v("description"),
+            placeId: v("placeId"),
+            due: new Date(
+              v("date") + "T" + v("time") + ":00-05:00",
+            ).toISOString(),
+            assignees: d.getAll("people"),
+            steps,
+            notes: v("notes"),
+          });
+          close();
+          message("Cambios guardados.");
+          break;
+        }
+        case "place":
+          if (!v("name")) throw Error("Escribe el nombre del lugar.");
+          await api.savePlace({ id: id || undefined, name: v("name") });
+          close();
+          break;
+        case "user": {
+          if (!v("name")) throw Error("Escribe el nombre del estudiante.");
+          const r = await api.createUser({
+            name: v("name"),
+            email: v("email").toLowerCase(),
+          });
+          modal(
+            "Acceso generado",
+            "<p>Entrega esta clave temporal en privado a " +
+              esc(v("email")) +
+              ".</p><code>" +
+              esc(r.password) +
+              "</code>",
+          );
+          break;
+        }
+        case "assign":
+          await api.assignTask(id, d.getAll("people"));
+          close();
+          break;
+        case "observe": {
+          const key = selected;
+          if (!v("text")) throw Error("Escribe una observación.");
+          await api.observeTask(key, v("text"));
+          await refresh();
+          detail(db.tasks.find((t) => t.id === key));
+          return;
+        }
+      }
+      await refresh();
+    });
+  });
+  async function boot() {
+    try {
+      user = await api.session();
+      await refresh();
+    } catch (e) {
+      user = null;
+      render();
+      error(e);
+    }
+  }
+  boot();
+  let reading = false;
+  setInterval(async () => {
+    if (!user || user.mustChange || busy || reading || document.hidden) return;
+    const d = $("dialog"),
+      focused = document.activeElement;
+    if (
+      d.open &&
+      (!selected ||
+        !d.querySelector(".checklist") ||
+        d.querySelector("textarea")?.value)
+    )
+      return;
+    if (focused?.matches("input,select,textarea")) return;
+    const account = user.id,
+      taskId = selected;
+    reading = true;
+    try {
+      const next = await api.load();
+      if (busy || user?.id !== account || selected !== taskId) return;
+      const prior = db.tasks.find((t) => t.id === taskId);
+      db = next;
+      if (d.open && taskId) {
+        const t = db.tasks.find((t) => t.id === taskId);
+        if (!t) {
+          close();
+          render();
+          message("Esta tarea ya no está disponible.");
+        } else if (JSON.stringify(prior) !== JSON.stringify(t)) {
+          detail(t);
+        }
+      } else if (!d.open) render();
+    } catch {
+      message("No se pudo actualizar. Se conserva el último avance recibido.");
+    } finally {
+      reading = false;
+    }
+  }, 10000);
+})();
