@@ -11,8 +11,8 @@ La palabra «staff» junto al logotipo y el rótulo «Acceso de staff» salen de
 ## Criterios de aceptación
 
 1. **DADO** la pantalla de inicio, **CUANDO** miro el logotipo, **ENTONCES** no aparece la palabra staff a su lado ni en el pie.
-2. **DADO** la misma pantalla, **CUANDO** miro donde estaba «Acceso de staff», **ENTONCES** hay un control segmentado con «Entrar» y «Clave temporal».
-3. **DADO** «Entrar» activo, **CUANDO** elijo «Clave temporal», **ENTONCES** el segmento activo se desliza y el formulario de correo y contraseña sigue siendo el mismo.
+2. **DADO** la misma pantalla, **CUANDO** miro el control de la entrada, **ENTONCES** los segmentos dicen «Administración» y «Clave temporal».
+3. **DADO** «Administración» activo, **CUANDO** elijo «Clave temporal», **ENTONCES** el segmento activo recorre el carril hasta el otro lado y el formulario de inicio de sesión no cambia.
 4. **DADO** el teclado, **CUANDO** uso las flechas sobre el control, **ENTONCES** cambia el segmento y el foco sigue visible.
 5. **DADO** `prefers-reduced-motion`, **CUANDO** cambio de segmento, **ENTONCES** no hay transición.
 

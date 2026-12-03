@@ -498,7 +498,7 @@
   }
   function authSegments(active) {
     const items = [
-      ["entrar", "Entrar", "grid"],
+      ["entrar", "Administración", "users"],
       ["clave", "Clave temporal", "edit"],
     ];
     const index = active === "clave" ? 1 : 0;
@@ -533,16 +533,12 @@
     const ready = api.enabled(),
       disabled = !ready ? " disabled" : "",
       mode = change ? "clave" : authMode,
-      title = change
-        ? "Crea tu clave"
-        : mode === "clave"
-          ? "Clave temporal"
-          : "Iniciar sesión";
+      title = change ? "Crea tu clave" : "Iniciar sesión";
     const intro = change
       ? "<p>Elige tu contraseña personal para empezar tu turno.</p>"
       : mode === "clave"
-        ? "<p>Escribe el correo y la clave temporal aquí. Después podrás cambiarla en esta misma pantalla.</p>"
-        : "<p>Administración y estudiantes entran en esta misma pantalla.</p>";
+        ? "<p>Usa el correo y la clave temporal.</p>"
+        : "<p>Usa el correo y la contraseña de administración.</p>";
     const form =
       '<div class="auth" id="auth-panel">' +
       authSegments(mode) +
