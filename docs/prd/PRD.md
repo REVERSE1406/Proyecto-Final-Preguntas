@@ -1,5 +1,5 @@
 # Interact2Hack · Requisitos de la herramienta de staff
-Avance 2 · 23 de noviembre de 2026
+Avance 2 · Versión 1.0 · Martin Bastidas y Ariel Bourgeat
 
 D1 identifica la descripción disponible del Avance 1. P-01 a P-31 identifican las respuestas ratificadas por el equipo en `docs/cliente/preguntas.md`. S identifica un supuesto o una decisión por resolver.
 
@@ -10,27 +10,23 @@ Durante el evento, el staff necesita saber quién se encarga de cada tarea logí
 ## 2. Usuarios y perfiles
 
 - **Administrador.** Crea, edita, archiva y asigna tareas. Entrega y restablece accesos. Los administradores del evento pueden modificar las tareas de sus colegas. (D1, P-01, P-03 a P-06, P-10, P-11).
-- **Estudiante.** Consulta las tareas que le asignan y registra pasos, observaciones y confirmaciones desde su dispositivo. (D1, P-08, P-09, P-13, P-16, P-19, P-20, P-26).
-- **Equipo organizador.** El equipo organizador consulta el tablero. Sus permisos de edición quedan abiertos en S1.
+- **Estudiante.** Consulta las tareas que le asignan y registra pasos, observaciones y confirmaciones desde su dispositivo. Solo modifica pasos y observaciones de sus propias tareas abiertas. La administración de usuarios, la publicación y la asignación corresponden al administrador. (D1, P-08, P-09, P-13, P-16, P-19, P-20, P-26).
+- **Equipo organizador.** El equipo organizador consulta el tablero. En el piloto tiene acceso de lectura. Para crear, editar o reasignar debe tener también el perfil Administrador (S1).
 
 ## 3. Objetivos y éxito
 
 El organizador debe poder identificar el trabajo atrasado y el administrador debe poder recuperar una tarea que haya quedado sin responsable. El estudiante debe poder completar su parte sin perder el avance de un compañero. (D1, P-03, P-12 a P-14, P-21).
 
-**Prueba de aceptación propuesta (S4).** Un administrador publica una tarea de acreditaciones y la asigna a dos estudiantes. Uno marca un paso, el otro comprueba que lo ve y termina el checklist. Al confirmar, el tablero cuenta una tarea terminada. En otra tarea con plazo a las 16:00, el organizador debe reconocer la advertencia de proximidad a las 14:00. La meta de éxito del piloto sigue abierta. (P-06, P-12, P-13, P-16, P-17, P-21 a P-23).
+**Prueba de aceptación propuesta (S4).** Un administrador publica una tarea de acreditaciones y la asigna a dos estudiantes. Uno marca un paso, el otro comprueba que lo ve y termina el checklist. Al confirmar, el tablero cuenta una tarea terminada. En otra tarea con plazo a las 16:00, el organizador debe reconocer la advertencia de proximidad a las 14:00. Criterio de aceptación del piloto (S4): se cumplen los cuatro resultados observables de esta prueba: el compañero ve el paso marcado, la lista sigue abierta al marcar el último paso, una sola confirmación suma exactamente una tarea y el aviso aparece dos horas antes. Un intento sin conexión debe señalar el fallo y mantener el último avance guardado (P-27). (P-06, P-12, P-13, P-16, P-17, P-21 a P-23).
 
 ## 4. Alcance priorizado con MoSCoW
 
-Prioridades de entrega propuestas en S6.
+La prioridad de entrega es una decisión de planificación para la demostración (S6).
 
-| Prioridad | Trabajo previsto | Fuente |
-| --- | --- | --- |
-| Must · imprescindible | Publicar y asignar tareas, ejecutar un checklist compartido, registrar observaciones y confirmar el cierre. Consultar en el tablero los vencimientos y el cumplimiento. Acceso desde celular con conexión. | D1, P-04 a P-09, P-12 a P-27 |
-| Should · importante | Consultar el detalle de pasos y adjuntar evidencia opcional. Aplicar la identidad provisional mientras se reciben los recursos oficiales. | P-18, P-23, P-29 |
-| Could · posterior | Evaluar la reutilización después de la primera edición. | P-31 |
-| Won’t · fuera del avance | Aplicación nativa, mensajes o correos automáticos, exportaciones, otros idiomas y evidencia obligatoria. | P-25, P-30 |
-
-**Decisión sobre futuras ediciones.** Won’t en este avance: administrar varias ediciones. Could después del piloto: evaluar qué se reutilizará.
+- **Must.** Gestionar el acceso del staff, publicar, archivar y asignar tareas, compartir el avance, dejar observaciones y confirmar el cierre. Consultar atrasos, vencimientos y cumplimiento desde el tablero. Trabajar desde un celular conectado e informar de fallos al guardar. Aplicar la identidad recibida de Interact2Hack. (P-01 a P-29).
+- **Should.** Adjuntar evidencia opcional al confirmar y consultar el detalle de pasos de cada tarea. (P-18, P-23).
+- **Could.** Después del piloto, evaluar qué merece reutilizarse en otra edición. (P-31).
+- **Won’t en esta versión.** Administrar varios eventos, ofrecer una app nativa, enviar mensajes externos, exportar resultados, incorporar otros idiomas o exigir evidencia. (P-18, P-25, P-30, P-31).
 
 ## 5. No-alcance
 
@@ -59,6 +55,8 @@ Revisión del Avance 3. El prefijo conserva la trazabilidad con las respuestas d
 
 - **R3.01** La baja de una cuenta conserva su historial.
 - **R3.02** La baja del único responsable de una tarea pendiente deja la tarea sin asignar.
+- **R3.03** Si queda otro responsable activo tras una baja, conserva su asignación.
+- **R3.04** Si queda otro responsable activo tras una baja, conserva el avance.
 
 - **R4.01** Los pasos pueden marcarse en cualquier orden.
 - **R4.02** Un responsable puede desmarcar un paso antes del cierre.
@@ -75,6 +73,8 @@ Revisión del Avance 3. El prefijo conserva la trazabilidad con las respuestas d
 - **R7.05** Cualquier responsable habilitado puede confirmar la tarea.
 - **R7.06** La confirmación produce el estado Completada.
 - **R7.07** El cierre bloquea cambios al checklist.
+- **R7.08** Marcar el último paso mantiene En progreso hasta la confirmación.
+- **R7.09** Desmarcar todos los pasos devuelve una tarea asignada y abierta a Pendiente (S8).
 
 - **R8.01** La observación inicial de la tarea es opcional.
 - **R8.02** Un responsable puede registrar una observación durante la ejecución.
@@ -90,6 +90,7 @@ Revisión del Avance 3. El prefijo conserva la trazabilidad con las respuestas d
 - **R10.03** El administrador puede consultar el avance por responsable.
 - **R10.04** Al seleccionar una fecha del calendario se muestran las tareas que vencen ese día en Ecuador.
 - **R10.05** Al seleccionar una tarjeta de lugar se muestran las tareas de ese espacio.
+- **R10.06** Las tareas abiertas fuera de la ventana de proximidad se muestran después de las próximas a vencer.
 
 - **R11.01** El numerador de cumplimiento cuenta cada tarea confirmada una vez.
 - **R11.02** El detalle expresa los pasos marcados sobre los pasos totales.
@@ -102,12 +103,17 @@ Revisión del Avance 3. El prefijo conserva la trazabilidad con las respuestas d
 - **R12.04** Salir del detalle termina la posibilidad de continuar esa ejecución después del vencimiento.
 - **R12.05** Un cierre posterior al plazo conserva la indicación Tardía.
 - **R12.06** Los avisos de plazo aparecen en la web.
+- **R12.07** Confirmar exactamente en el instante del vencimiento cuenta como entrega a tiempo (S5).
 
 - **R13.01** El estudiante debe poder ejecutar el recorrido desde un celular.
 - **R13.02** Con Supabase, los cambios requieren conexión.
 - **R13.03** Un fallo de guardado se comunica junto a la acción afectada.
+- **R13.04** Una escritura fallida conserva el último avance compartido que sí se guardó.
+- **R13.05** Al recuperar la conexión se puede reintentar la escritura.
 
 - **R14.01** La capacidad prevista es de 60 personas simultáneas.
+
+- **R15.01** La herramienta aplica la identidad Señal Neón 2027 recibida para esta edición.
 
 ## 7. Épicas
 
@@ -121,13 +127,16 @@ Revisión del Avance 3. El prefijo conserva la trazabilidad con las respuestas d
 
 ## 8. Supuestos y puntos abiertos
 
-- **S1 [SUPUESTO].** Para la demostración, el organizador cuenta con consulta del tablero. ¿Qué acciones adicionales corresponden a cada organizador? (D1, P-01).
-- **S2 [SUPUESTO].** La base exacta del porcentaje queda pendiente. ¿Se incluyen archivadas y sin asignar y qué se muestra si hay cero tareas? (P-11, P-23).
-- **S3 [SUPUESTO].** La baja con más de un responsable requiere una decisión propia. ¿Se conserva la asignación de quien sigue activo? (P-03, P-12).
-- **S4 [SUPUESTO].** Se propone aceptar el piloto mediante el recorrido descrito en §3. ¿Qué resultado mínimo, proporción de usuarios y tiempo de ejecución considera satisfactorios el cliente?
-- **S5 [SUPUESTO].** El piloto considera vencida la tarea en el instante del plazo. Confirmar con el cliente este límite de apertura. (P-22, P-24).
-- **S6 [SUPUESTO].** La planificación MoSCoW y las prioridades de las épicas son propuestas para el avance del 2 de diciembre. ¿El cliente acepta este orden para la demostración?
-- **S7 [SUPUESTO].** El alcance de una edición está definido. ¿Qué información y configuraciones deberían conservarse para evaluar la siguiente edición? (P-31).
+Las siguientes decisiones permiten construir y probar el piloto. Las preguntas indican qué validar en la siguiente sesión.
+
+- **S1 [SUPUESTO].** El organizador que no es administrador consulta el tablero y el detalle de avance. Las observaciones siguen reservadas a responsables y administradores. ¿Qué organizadores requieren además acceso de administrador? (D1, P-01, P-20).
+- **S2 [SUPUESTO].** El denominador incluye tareas publicadas sin archivar, incluso sin responsable. Al archivar se excluye tanto del total como del numerador. Si el total es cero, el porcentaje queda sin valor. ¿Aprueba el cliente esta base? (P-11, P-23).
+- **S3 [SUPUESTO].** Si se desactiva a un corresponsable, la otra persona activa mantiene el avance. Solo queda sin asignar la tarea que pierde al último responsable. ¿Se conserva la responsabilidad conjunta así? (P-02, P-03, P-12 a P-14).
+- **S4 [SUPUESTO].** La aceptación del piloto exige los cuatro resultados observables de §3 y que el fallo de conexión sea visible. ¿Qué meta de tiempo o de adopción interesa medir durante el evento?
+- **S5 [SUPUESTO].** Se usa la hora local del evento en Ecuador continental. Una tarea abierta con plazo 16:00 se señala vencida a las 16:00. Confirmar exactamente a las 16:00 cuenta a tiempo. Desde el primer instante posterior, el cierre es tardío. ¿Ratifica el cliente ambos límites?
+- **S6 [SUPUESTO].** Se adopta el orden MoSCoW de §4. ¿Hay alguna prioridad que el cliente quiera adelantar para la demostración?
+- **S7 [SUPUESTO].** La reutilización se evalúa al cerrar el piloto. ¿Qué información debe pasar a una edición posterior? Esta pregunta no amplía el alcance. (P-31).
+- **S8 [SUPUESTO].** Si una tarea abierta queda con cero pasos marcados, vuelve a Pendiente. Las tareas completadas conservan su cierre y se consultan en modo lectura. ¿Se necesita un procedimiento excepcional para corregir una tarea cerrada?
 
 ## 9. Trazabilidad
 
@@ -136,16 +145,23 @@ Revisión del Avance 3. El prefijo conserva la trazabilidad con las respuestas d
 | R1 | P-01, P-04, P-05 |
 | R2 | P-06, P-07 |
 | R3 | P-02, P-03, S3 |
-| R4 | P-08, P-09 |
+| R4 | P-08, P-09, S8 |
 | R5 | P-10 |
 | R6 | P-12, P-13, P-14 |
-| R7 | P-15, P-16, P-17 |
+| R7 | P-15, P-16, P-17, S8 |
 | R8 | P-18, P-19, P-20 |
 | R9 | P-11 |
 | R10 | P-21, P-22, S5 |
 | R11 | P-23, S2 |
-| R12 | P-24, P-25 |
+| R12 | P-24, P-25, S5 |
 | R13 | P-26, P-27 |
 | R14 | P-28 |
+| R15 | P-29 y recursos de marca Señal Neón recibidos para la edición 2027 |
 
 P-29, P-30 y P-31 sustentan las decisiones sobre marca, exclusiones y edición en §§4–5. D1 sustenta el propósito y los perfiles. S1, S4 y S6 identifican las decisiones de permisos, éxito y prioridad que requieren acuerdo.
+
+| Ampliación del equipo · 2 de diciembre | Reglas |
+|---|---|
+| Alta de staff y clave temporal | R1.02, R1.05 |
+| Sedes editables por tarjeta y calendario | R2.03, R2.08–R2.09, R10.04–R10.05 |
+| Continuación de una ficha abierta antes del plazo | R12.02–R12.04 |
