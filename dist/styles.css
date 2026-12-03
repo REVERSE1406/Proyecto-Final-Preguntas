@@ -756,6 +756,9 @@ hr {
   border: 0;
   background: transparent;
   color: var(--muted);
+  white-space: nowrap;
+  font-size: 14px;
+  padding-inline: 8px;
 }
 .segmented .segment.selected,
 .segmented .segment.selected:hover,
