@@ -504,9 +504,7 @@
     const index = active === "staff" ? 1 : 0;
     return (
       '<div class="segmented" role="tablist" aria-label="Entrada única">' +
-      '<span class="segmentedThumb" style="--seg:' +
-      index +
-      '"></span>' +
+      '<span class="segmentedThumb"></span>' +
       items
         .map(
           ([id, label, ico], i) =>
@@ -596,6 +594,28 @@
               Staff: staff,
             }[view] || dashboard
           )();
+    placeThumb(false);
+  }
+  function placeThumb(animate) {
+    const track = document.querySelector(".segmented");
+    const thumb = document.querySelector(".segmentedThumb");
+    const active = document.querySelector(".segment.selected");
+    if (!track || !thumb || !active) return;
+    const apply = () => {
+      const edge = track.getBoundingClientRect().left + track.clientLeft;
+      const box = active.getBoundingClientRect();
+      thumb.style.setProperty("--x", box.left - edge + "px");
+      thumb.style.setProperty("--w", box.width + "px");
+    };
+    if (animate) {
+      apply();
+      return;
+    }
+    const previous = thumb.style.transition;
+    thumb.style.transition = "none";
+    apply();
+    void thumb.offsetWidth;
+    thumb.style.transition = previous;
   }
   async function refresh() {
     if (user && !user.mustChange) db = await api.load();
@@ -829,7 +849,7 @@
         tab.tabIndex = on ? 0 : -1;
       });
       const thumb = document.querySelector(".segmentedThumb");
-      if (thumb) thumb.style.setProperty("--seg", authMode === "staff" ? "1" : "0");
+      if (thumb) placeThumb(true);
       const note = document.querySelector(".authNote");
       if (note)
         note.textContent =
@@ -985,6 +1005,23 @@
     } finally {
       busy = false;
     }
+  }
+  window.addEventListener("resize", () => placeThumb(false));
+  document.fonts?.ready.then(() => placeThumb(false));
+  if (window.ResizeObserver) {
+    const sizes = new ResizeObserver(() => placeThumb(false));
+    const watchThumb = () => {
+      const track = document.querySelector(".segmented");
+      if (!track || track.dataset.watched) return;
+      track.dataset.watched = "1";
+      sizes.observe(track);
+      track.querySelectorAll(".segment").forEach((tab) => sizes.observe(tab));
+    };
+    const paint = render;
+    render = function () {
+      paint();
+      watchThumb();
+    };
   }
   document.addEventListener("keydown", (e) => {
     if (!e.target.closest(".segment")) return;
