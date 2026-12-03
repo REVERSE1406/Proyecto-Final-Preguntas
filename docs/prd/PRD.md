@@ -38,20 +38,76 @@ La primera versión atiende esta edición. El aviso de vencimiento aparece dentr
 
 ## 6. Reglas de negocio
 
-- **R1 · Administración y acceso.** Los administradores pueden editar todas las tareas del evento, entregan los accesos de forma privada y restablecen el acceso de quien olvida la contraseña.
-- **R2 · Publicación.** Publicar exige título, descripción, lugar, fecha y hora límite y al menos un paso. El administrador puede asignar la tarea después.
-- **R3 · Bajas.** Al desactivar el acceso se conserva el historial. Las tareas pendientes quedan sin asignar hasta su reasignación manual. El caso de varios responsables queda abierto en S3.
-- **R4 · Marcar pasos.** Los pasos pueden marcarse en cualquier orden. El estudiante puede desmarcar un paso hasta que confirme la tarea.
-- **R5 · Editar pasos.** Editar un paso marcado reinicia únicamente la marca de ese paso.
-- **R6 · Asignación.** Todos los responsables comparten una lista. Cualquiera puede confirmar cuando todos los pasos están marcados. Una reasignación conserva el avance.
-- **R7 · Estados y cierre.** El primer paso marcado cambia la tarea de Pendiente a En progreso. Con todos los pasos marcados, un responsable pulsa Confirmar y la tarea queda finalizada sin aprobación adicional.
-- **R8 · Observaciones y evidencia.** Las observaciones pertenecen a la tarea. Pueden verlas sus responsables asignados y los administradores. La evidencia es opcional al confirmar.
-- **R9 · Archivo.** Al retirar una tarea con actividad, se conserva su historial mediante archivo y deja de figurar entre las activas.
-- **R10 · Orden y ventana de aviso.** El tablero lista primero las tareas vencidas y después las pendientes de cierre a las que les quedan hasta dos horas. El avance por estudiante se consulta mediante un filtro.
-- **R11 · Cumplimiento.** El indicador general cuenta tareas confirmadas. El detalle de cada tarea muestra pasos marcados. La base del porcentaje queda abierta en S2.
-- **R12 · Plazo superado.** El estudiante puede completar una tarea vencida. El tablero conserva la marca de tardía y muestra el aviso dentro de la web.
-- **R13 · Uso durante el evento.** El dispositivo principal es el celular. Registrar cambios requiere conexión y la herramienta avisa al estudiante cuando un cambio no se ha guardado.
-- **R14 · Capacidad prevista.** Se prevén hasta 60 personas usando la herramienta al mismo tiempo en el momento de mayor actividad.
+Revisión del Avance 3. El prefijo conserva la trazabilidad con las respuestas del Avance 2. La selección de lugares, el calendario, la primera clave y el permiso de terminar después del plazo proceden del encargo del equipo del 2 de diciembre. La sesión de ejecución comienza al abrir el detalle antes del plazo; la señal de progreso representa pasos guardados.
+
+- **R1.01** Cada administrador puede gestionar las tareas de los demás administradores.
+- **R1.02** El administrador crea las cuentas del staff.
+- **R1.03** El administrador entrega las credenciales por un canal privado.
+- **R1.04** El administrador puede restablecer el acceso olvidado.
+- **R1.05** El estudiante debe cambiar la clave temporal antes de acceder a sus tareas.
+- **R1.06** Cada estudiante únicamente consulta tareas que tiene asignadas.
+
+- **R2.01** El título es obligatorio.
+- **R2.02** La descripción es obligatoria.
+- **R2.03** El lugar debe elegirse mediante una tarjeta del catálogo.
+- **R2.04** La tarea debe tener un vencimiento con fecha y hora local de Ecuador.
+- **R2.05** El checklist debe contener al menos un paso con texto.
+- **R2.06** Se permite publicar sin responsables.
+- **R2.07** El administrador puede asignar varios estudiantes a la misma tarea.
+- **R2.08** El catálogo inicial contiene Salón Azul, Casablanca, Patio Interno Da Vinci y Patio Calderón.
+- **R2.09** El administrador puede editar el catálogo de lugares.
+
+- **R3.01** La baja de una cuenta conserva su historial.
+- **R3.02** La baja del único responsable de una tarea pendiente deja la tarea sin asignar.
+
+- **R4.01** Los pasos pueden marcarse en cualquier orden.
+- **R4.02** Un responsable puede desmarcar un paso antes del cierre.
+
+- **R5.01** Al modificar el texto de un paso marcado se reinicia únicamente ese paso.
+
+- **R6.01** Los responsables de una tarea comparten el checklist.
+- **R6.02** La reasignación conserva los pasos guardados.
+
+- **R7.01** Una tarea abierta sin responsables se identifica como No asignada.
+- **R7.02** Una tarea asignada sin pasos marcados se identifica como Pendiente.
+- **R7.03** Una tarea asignada con avance sin confirmar se identifica como En progreso.
+- **R7.04** La confirmación se habilita cuando se han marcado todos los pasos.
+- **R7.05** Cualquier responsable habilitado puede confirmar la tarea.
+- **R7.06** La confirmación produce el estado Completada.
+- **R7.07** El cierre bloquea cambios al checklist.
+
+- **R8.01** La observación inicial de la tarea es opcional.
+- **R8.02** Un responsable puede registrar una observación durante la ejecución.
+- **R8.03** Las observaciones pertenecen a la tarea.
+- **R8.04** Las observaciones son visibles para sus responsables y administradores.
+- **R8.05** La evidencia adjunta es opcional.
+
+- **R9.01** Retirar una tarea con actividad conserva su historial mediante archivo.
+- **R9.02** El tablero activo excluye los registros archivados.
+
+- **R10.01** Las tareas vencidas tienen la primera prioridad de atención.
+- **R10.02** Las tareas abiertas con más de cero y hasta 120 minutos para el plazo se identifican como próximas a vencer.
+- **R10.03** El administrador puede consultar el avance por responsable.
+- **R10.04** Al seleccionar una fecha del calendario se muestran las tareas que vencen ese día en Ecuador.
+- **R10.05** Al seleccionar una tarjeta de lugar se muestran las tareas de ese espacio.
+
+- **R11.01** El numerador de cumplimiento cuenta cada tarea confirmada una vez.
+- **R11.02** El detalle expresa los pasos marcados sobre los pasos totales.
+- **R11.03** Para el piloto, el denominador incluye las tareas activas sin asignar (S2).
+- **R11.04** Cuando no hay tareas, se informa que falta una base para calcular el cumplimiento.
+
+- **R12.01** Una tarea abierta se identifica como Vencida desde el instante del plazo.
+- **R12.02** El estudiante solo puede abrir una tarea para ejecutarla antes del vencimiento.
+- **R12.03** El estudiante que mantiene abierto el detalle desde antes del plazo puede continuar hasta confirmar allí.
+- **R12.04** Salir del detalle termina la posibilidad de continuar esa ejecución después del vencimiento.
+- **R12.05** Un cierre posterior al plazo conserva la indicación Tardía.
+- **R12.06** Los avisos de plazo aparecen en la web.
+
+- **R13.01** El estudiante debe poder ejecutar el recorrido desde un celular.
+- **R13.02** Con Supabase, los cambios requieren conexión.
+- **R13.03** Un fallo de guardado se comunica junto a la acción afectada.
+
+- **R14.01** La capacidad prevista es de 60 personas simultáneas.
 
 ## 7. Épicas
 
@@ -69,7 +125,7 @@ La primera versión atiende esta edición. El aviso de vencimiento aparece dentr
 - **S2 [SUPUESTO].** La base exacta del porcentaje queda pendiente. ¿Se incluyen archivadas y sin asignar y qué se muestra si hay cero tareas? (P-11, P-23).
 - **S3 [SUPUESTO].** La baja con más de un responsable requiere una decisión propia. ¿Se conserva la asignación de quien sigue activo? (P-03, P-12).
 - **S4 [SUPUESTO].** Se propone aceptar el piloto mediante el recorrido descrito en §3. ¿Qué resultado mínimo, proporción de usuarios y tiempo de ejecución considera satisfactorios el cliente?
-- **S5 [SUPUESTO].** La regla de dos horas tiene un caso límite. ¿En el instante exacto del plazo se considera vencida o solo después? (P-22, P-24).
+- **S5 [SUPUESTO].** El piloto considera vencida la tarea en el instante del plazo. Confirmar con el cliente este límite de apertura. (P-22, P-24).
 - **S6 [SUPUESTO].** La planificación MoSCoW y las prioridades de las épicas son propuestas para el avance del 2 de diciembre. ¿El cliente acepta este orden para la demostración?
 - **S7 [SUPUESTO].** El alcance de una edición está definido. ¿Qué información y configuraciones deberían conservarse para evaluar la siguiente edición? (P-31).
 
