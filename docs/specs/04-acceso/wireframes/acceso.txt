@@ -1,0 +1,5 @@
+ACCESO                          PRIMER INGRESO                 ADMINISTRACIÓN · EQUIPO
+Correo [________________]       Nueva clave [____________]     Nombre [____________]
+Clave  [________________]       Confirmar   [____________]     Correo [____________]
+[ Entrar al turno ]             [ Guardar nueva clave ]         [ Crear estudiante ]
+                                Abre Mis tareas.               Clave temporal [copiar]
