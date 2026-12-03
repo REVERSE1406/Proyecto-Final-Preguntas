@@ -75,7 +75,7 @@
     month = "",
     busy = false,
     lastFocus,
-    authMode = "entrar";
+    authMode = "admin";
   const admin = () => user?.role === "admin",
     student = () => user?.role === "student",
     active = () => db.tasks.filter((t) => !t.archivedAt),
@@ -498,10 +498,10 @@
   }
   function authSegments(active) {
     const items = [
-      ["entrar", "Administración", "users"],
-      ["clave", "Clave temporal", "edit"],
+      ["admin", "Administración", "users"],
+      ["staff", "Staff", "grid"],
     ];
-    const index = active === "clave" ? 1 : 0;
+    const index = active === "staff" ? 1 : 0;
     return (
       '<div class="segmented" role="tablist" aria-label="Entrada única">' +
       '<span class="segmentedThumb" style="--seg:' +
@@ -532,16 +532,18 @@
   function auth(change = false) {
     const ready = api.enabled(),
       disabled = !ready ? " disabled" : "",
-      mode = change ? "clave" : authMode,
+      mode = authMode === "staff" ? "staff" : "admin",
       title = change ? "Crea tu clave" : "Iniciar sesión";
     const intro = change
       ? "<p>Elige tu contraseña personal para empezar tu turno.</p>"
-      : mode === "clave"
-        ? "<p>Usa el correo y la clave temporal.</p>"
-        : "<p>Usa el correo y la contraseña de administración.</p>";
+      : '<p class="authNote">' +
+        (mode === "staff"
+          ? "Entrada de staff. El formulario es el mismo."
+          : "Entrada de administración. El formulario es el mismo.") +
+        "</p>";
     const form =
       '<div class="auth" id="auth-panel">' +
-      authSegments(mode) +
+      (change ? "" : authSegments(mode)) +
       "<h1>" +
       title +
       '</h1><form data-form="' +
@@ -818,9 +820,23 @@
   }
   async function action(a, id) {
     if (a === "authmode") {
-      if (!user?.mustChange) authMode = id === "clave" ? "clave" : "entrar";
-      render();
-      document.getElementById("auth-" + (user?.mustChange ? "clave" : authMode))?.focus();
+      if (user?.mustChange) return;
+      authMode = id === "staff" ? "staff" : "admin";
+      document.querySelectorAll(".segment").forEach((tab) => {
+        const on = tab.dataset.id === authMode;
+        tab.classList.toggle("selected", on);
+        tab.setAttribute("aria-selected", on ? "true" : "false");
+        tab.tabIndex = on ? 0 : -1;
+      });
+      const thumb = document.querySelector(".segmentedThumb");
+      if (thumb) thumb.style.setProperty("--seg", authMode === "staff" ? "1" : "0");
+      const note = document.querySelector(".authNote");
+      if (note)
+        note.textContent =
+          authMode === "staff"
+            ? "Entrada de staff. El formulario es el mismo."
+            : "Entrada de administración. El formulario es el mismo.";
+      document.getElementById("auth-" + authMode)?.focus();
       return;
     }
     if (a === "close") return close();
@@ -975,7 +991,7 @@
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End")
       return;
     e.preventDefault();
-    const id = e.key === "ArrowLeft" || e.key === "Home" ? "entrar" : "clave";
+    const id = e.key === "ArrowLeft" || e.key === "Home" ? "admin" : "staff";
     guarded(() => action("authmode", id));
   });
   document.addEventListener("click", (e) => {
