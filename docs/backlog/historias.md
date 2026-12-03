@@ -7,6 +7,7 @@
 | HU-03 | E4 | Must | [Supervisar la jornada](../specs/03-tablero.md) |
 | HU-04 | E2 | Must | [Accesos y permisos](../specs/04-acceso.md) |
 | HU-05 | E1 | Must | [Icono de pestaña](../specs/05-favicon.md) |
+| HU-06 | E2 | Must | [Entrada única](../specs/06-acceso-unico.md) |
 
 ## HU-01 · Como administrador quiero preparar el puesto de acreditaciones y dejar claro quién lo atiende.
 

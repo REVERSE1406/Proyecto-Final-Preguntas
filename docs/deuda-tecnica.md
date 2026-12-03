@@ -9,3 +9,4 @@
 | Media | Ensayar recuperación de acceso, baja de staff, edición de un paso marcado y archivo con actividad. | Un cambio de turno puede exigir conservar el historial. | Verificar R1.04, R3, R5 y R9 con una tarea compartida y una cuenta de reemplazo. |
 | Media | Validar foco, lector de pantalla, pérdidas de conexión y móvil físico. | El staff puede trabajar con una mano y red irregular. | Registrar dispositivo, navegador y resultado de D-03, D-08 y D-10. |
 | Baja | Adjuntar evidencia opcional (Should). | Algunos cierres se beneficiarían de una foto. | Acordar necesidad, acceso y retención antes de desarrollar la carga. |
+| Media | Alta de una cuenta `viewer` desde la interfaz. | El rol de consulta ya puede leer el tablero si la cuenta existe. Crearla cambia la función de servidor. | Hacerlo en un proceso aparte, sin mover las políticas actuales. |
