@@ -10,7 +10,7 @@ const value=async(sql,args=[])=>Object.values((await query(sql,args))[0])[0];
 await db.exec(`
 create schema auth;
 create role anon; create role authenticated; create role service_role;
-create table auth.users(id uuid primary key,email text,raw_app_meta_data jsonb);
+create table auth.users(id uuid primary key,email text,raw_app_meta_data jsonb,banned_until timestamptz);
 create table auth.sessions(id uuid primary key,user_id uuid,created_at timestamptz default now());
 create function auth.uid() returns uuid language sql stable as $$select current_setting('test.uid',true)::uuid$$;
 create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('session_id',current_setting('test.sid',true))$$;
@@ -20,10 +20,11 @@ await db.exec(await readFile(new URL('../supabase/migrations/202612020001_staff.
 const persons={};
 for (const [name,role,change] of [['Nora','admin',false],['Ana','student',false],['Leo','student',false],['Mia','student',false],['Paz','student',true],['Sol','viewer',false]]) {
  const id=randomUUID(),sid=randomUUID();
- await query('insert into auth.users values ($1,$2,$3)',[id,name+'@ejemplo.ec',JSON.stringify({staff_role:role,must_change:change,staff_name:name})]);
+ await query('insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3)',[id,name+'@ejemplo.ec',JSON.stringify({staff_role:role,must_change:change,staff_name:name})]);
  await query('insert into auth.sessions(id,user_id) values($1,$2)',[sid,id]);
  persons[name]={id,sid};
 }
+await db.exec(await readFile(new URL('../supabase/migrations/202612110001_staff_deactivation.sql',import.meta.url),'utf8'));
 async function as(name) {
  await db.exec('reset role');
  await query("select set_config('test.uid',$1,false),set_config('test.sid',$2,false)",[persons[name].id,persons[name].sid]);
@@ -66,4 +67,101 @@ await query("update auth.users set raw_app_meta_data=raw_app_meta_data || jsonb_
 await as('Paz'); assert.equal(await value('select staff_private.role()'),null);
 await db.exec('reset role'); persons.Paz.sid=randomUUID();await query('insert into auth.sessions(id,user_id) values($1,$2)',[persons.Paz.sid,persons.Paz.id]);
 await as('Paz');assert.equal(await value('select staff_private.role()'),'student');
-await db.close();console.log('OK · RLS, permisos, rotación, checklist compartido, apertura, vencimiento, cierre y archivo.');
+console.log('OK · RLS, permisos, rotación, checklist compartido, apertura, vencimiento, cierre y archivo.');
+
+await db.exec('reset role');
+for (const [name,role,change] of [['Iris','admin',false],['Eva','student',true]]) {
+ const id=randomUUID(),sid=randomUUID();
+ await query('insert into auth.users(id,email,raw_app_meta_data) values($1,$2,$3)',[id,name+'@ejemplo.ec',JSON.stringify({staff_role:role,must_change:change,staff_name:name})]);
+ await query('insert into auth.sessions(id,user_id) values($1,$2)',[sid,id]);
+ persons[name]={id,sid};
+}
+const deactivate=(name)=>query('select public.staff_deactivate($1)',[persons[name].id]);
+const create=(title,ids)=>value("select public.staff_create($1,'Instrucciones',$2,now()+interval '1 hour','',array['Primero','Segundo'],$3)",[title,place,ids]);
+await as('Nora');
+assert.equal(await value('select count(*)::int from public.staff_profiles where not active'),0);
+const solo=await create('Trabajo sin corresponsable',[persons.Ana.id]);
+const shared=await create('Trabajo con corresponsable',[persons.Ana.id,persons.Leo.id]);
+await as('Ana');
+const soloToken=await value('select public.staff_open($1)',[solo]);
+const sharedToken=await value('select public.staff_open($1)',[shared]);
+const [sharedStep,remainingStep]=await query('select id from public.staff_steps where task_id=$1 order by position',[shared]);
+await query('select public.staff_step($1,$2,$3,true)',[shared,sharedToken,sharedStep.id]);
+await query('select public.staff_observe($1,$2,$3)',[shared,sharedToken,'Avance de Ana']);
+await assert.rejects(()=>deactivate('Leo'),{code:'42501'});
+await as('Sol'); await assert.rejects(()=>deactivate('Ana'),{code:'42501'});
+await db.exec('reset role; set role anon');
+await assert.rejects(()=>deactivate('Ana'),{code:'42501'});
+await as('Nora'); await assert.rejects(()=>deactivate('Nora'),{code:'23514'});
+await assert.rejects(()=>query('select public.staff_deactivate($1)',[randomUUID()]),{code:'P0002'});
+
+const tables=['public.staff_profiles','public.staff_tasks','public.staff_assignments','public.staff_steps','public.staff_observations','staff_private.opens','auth.users'];
+const counts=()=>Promise.all(tables.map(table=>value(`select count(*)::int from ${table}`)));
+await db.exec('reset role');
+const before=await counts();
+const [completed]=await query('select completed_at,completed_by,archived_at from public.staff_tasks where id=$1',[t]);
+const observations=await query('select * from public.staff_observations order by id');
+const steps=await query('select * from public.staff_steps order by id');
+await db.exec(`
+create function staff_private.test_reject_withdrawal() returns trigger language plpgsql as $$
+begin raise exception 'Fallo simulado'; end $$;
+create trigger reject_withdrawal before update of withdrawn_at on public.staff_assignments
+for each row execute function staff_private.test_reject_withdrawal();
+`);
+await as('Nora'); await assert.rejects(()=>deactivate('Ana'),/Fallo simulado/);
+await db.exec('reset role');
+assert.equal(await value('select active from public.staff_profiles where id=$1',[persons.Ana.id]),true);
+assert.equal(await value('select banned_until from auth.users where id=$1',[persons.Ana.id]),null);
+assert.equal(await value('select count(*)::int from public.staff_assignments where withdrawn_at is not null'),0);
+await db.exec('drop trigger reject_withdrawal on public.staff_assignments; drop function staff_private.test_reject_withdrawal()');
+
+await as('Nora'); await deactivate('Ana');
+assert.equal(await value('select active from public.staff_profiles where id=$1',[persons.Ana.id]),false);
+assert.equal(await value('select count(*)::int from public.staff_tasks where id=$1',[solo]),1);
+assert.equal(await value('select count(*)::int from public.staff_assignments where task_id=$1',[solo]),0);
+assert.deepEqual(await query('select user_id from public.staff_assignments where task_id=$1',[shared]),[{user_id:persons.Leo.id}]);
+assert.deepEqual(await query('select completed_at,completed_by,archived_at from public.staff_tasks where id=$1',[t]),[completed]);
+assert.equal(completed.completed_by,persons.Ana.id);
+assert.equal(await value('select count(*)::int from public.staff_assignments where task_id=$1 and user_id=$2',[t,persons.Ana.id]),1);
+await assert.rejects(()=>query('select public.staff_assign($1,$2)',[solo,[persons.Ana.id]]),/estudiantes activos/);
+await db.exec('reset role');
+assert.deepEqual(await counts(),before);
+assert.deepEqual(await query('select * from public.staff_observations order by id'),observations);
+assert.deepEqual(await query('select * from public.staff_steps order by id'),steps);
+assert.equal(await value('select banned_until>now() from auth.users where id=$1',[persons.Ana.id]),true);
+assert.equal(await value('select closed_at is not null from staff_private.opens where token=$1',[sharedToken]),true);
+// La sincronización habitual desde Auth no reactiva el perfil.
+await query("update auth.users set raw_app_meta_data=raw_app_meta_data || '{\"staff_name\":\"Ana\"}'::jsonb where id=$1",[persons.Ana.id]);
+assert.equal(await value('select active from public.staff_profiles where id=$1',[persons.Ana.id]),false);
+const withdrawal=await value('select withdrawn_at from public.staff_assignments where task_id=$1 and user_id=$2',[shared,persons.Ana.id]);
+assert.ok(withdrawal);
+await as('Nora'); await deactivate('Ana');
+await query('select public.staff_assign($1,$2)',[shared,[persons.Leo.id]]);
+await db.exec('reset role');
+assert.deepEqual(await value('select withdrawn_at from public.staff_assignments where task_id=$1 and user_id=$2',[shared,persons.Ana.id]),withdrawal);
+
+// Se reutiliza el JWT anterior a la baja; la sesión aún existe en el fixture.
+await as('Ana');
+for (const name of ['profiles','tasks','assignments','places','steps','observations']) {
+ assert.equal(await value(`select count(*)::int from public.staff_${name}`),0);
+}
+await assert.rejects(()=>query('select public.staff_open($1)',[shared]));
+await assert.rejects(()=>query('select public.staff_step($1,$2,$3,false)',[shared,sharedToken,sharedStep.id]));
+await assert.rejects(()=>query('select public.staff_observe($1,$2,$3)',[solo,soloToken,'No se guarda.']));
+await assert.rejects(()=>query('select public.staff_complete($1,$2)',[shared,sharedToken]));
+await assert.rejects(()=>query('update public.staff_profiles set active=true'),{code:'42501'});
+await as('Leo');
+assert.equal(await value('select done from public.staff_steps where id=$1',[sharedStep.id]),true);
+assert.deepEqual(await query('select user_id,text from public.staff_observations where task_id=$1',[shared]),[{user_id:persons.Ana.id,text:'Avance de Ana'}]);
+assert.equal(await value('select name from public.staff_profiles where id=$1',[persons.Ana.id]),'Ana');
+const leoToken=await value('select public.staff_open($1)',[shared]);
+await query('select public.staff_step($1,$2,$3,true)',[shared,leoToken,remainingStep.id]);
+
+await as('Eva'); assert.equal(await value('select public.staff_can_rotate()'),true);
+await as('Nora'); await deactivate('Eva'); await deactivate('Iris');
+await as('Eva'); assert.equal(await value('select public.staff_can_rotate()'),false);
+await as('Iris'); await assert.rejects(()=>deactivate('Nora'),{code:'42501'});
+await as('Nora'); await assert.rejects(()=>deactivate('Nora'),{code:'23514'});
+assert.deepEqual(await query("select id from public.staff_profiles where role='admin' and active"),[{id:persons.Nora.id}]);
+await db.close();
+console.log('OK · Baja: rollback atómico, bloqueo de Auth en BD, historial, reasignación, corresponsabilidad, JWT previo y último administrador.');

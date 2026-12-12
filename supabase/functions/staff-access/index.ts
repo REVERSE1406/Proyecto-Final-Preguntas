@@ -39,11 +39,35 @@ Deno.serve(async (req) => {
   if (error || !user) return reply({ error: "La sesión caducó." }, 401);
   try {
     const body = await req.json();
-    if (body.action === "create" || body.action === "reset") {
+    if (
+      body.action === "create" || body.action === "reset" ||
+      body.action === "deactivate"
+    ) {
       // Un JWT preexistente de una cuenta rotada tampoco sirve para administrar.
       const { error: adminError } = await caller.rpc("staff_assert_admin");
       if (adminError)
         return reply({ error: "Se requiere un administrador activo." }, 403);
+      if (body.action === "deactivate") {
+        const userId = body.userId;
+        if (
+          typeof userId !== "string" ||
+          !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(userId)
+        )
+          return reply({ error: "Identificador de cuenta inválido." }, 400);
+        // La RPC vuelve a verificar al administrador y aplica el ban de Auth
+        // en la misma transacción que el perfil y las asignaciones.
+        const { error: deactivation } = await caller.rpc("staff_deactivate", {
+          p_user: userId,
+        });
+        if (!deactivation) return reply({ ok: true });
+        if (deactivation.code === "42501")
+          return reply({ error: "Se requiere un administrador activo." }, 403);
+        if (deactivation.code === "P0002")
+          return reply({ error: "Cuenta de staff no encontrada." }, 404);
+        if (deactivation.code === "23514")
+          return reply({ error: deactivation.message }, 409);
+        return reply({ error: "No se pudo dar de baja la cuenta." }, 500);
+      }
       const password =
         "I2h!" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);
       if (body.action === "reset") {
@@ -54,6 +78,15 @@ Deno.serve(async (req) => {
             { error: "Solo se restablecen cuentas de estudiantes." },
             400,
           );
+        const { data: profile, error: stateError } = await service
+          .from("staff_profiles")
+          .select("active")
+          .eq("id", target.user.id)
+          .maybeSingle();
+        if (stateError)
+          return reply({ error: "No se pudo verificar el estado de la cuenta." }, 500);
+        if (!profile?.active)
+          return reply({ error: "Solo se restablecen cuentas activas." }, 409);
         const { error: reset } = await service.auth.admin.updateUserById(
           target.user.id,
           {
