@@ -37,7 +37,9 @@
     try {
       json = raw ? JSON.parse(raw) : null;
     } catch {
-      throw Error("Supabase devolvió una respuesta inesperada.");
+      throw Object.assign(Error("Supabase devolvió una respuesta inesperada."), {
+        status: res.status,
+      });
     }
     if (!res.ok)
       throw Object.assign(

@@ -1504,6 +1504,10 @@
       user = await api.session();
       await refresh();
     } catch (e) {
+      if (e.status === 500 || e.status === 503) {
+        window.location.replace(new URL(`${e.status}.html`, document.baseURI));
+        return;
+      }
       user = null;
       render();
       error(e);

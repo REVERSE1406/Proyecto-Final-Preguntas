@@ -27,3 +27,5 @@ Aplicación interna del staff. El administrador publica tareas, edita los lugare
 
 `python3 .claude/hooks/revisar.py` comprueba trazabilidad y archivos públicos. `node docs/specs/verificacion/demo.mjs` ejecuta casos aislados del recorrido. Para verificar la migración en PostgreSQL/WASM instala `npm install --no-save --package-lock=false @electric-sql/pglite@0.6.1` y ejecuta `node tests/supabase-db.mjs`. Las comprobaciones visuales y sus capturas están en [el registro del recorrido](docs/specs/verificacion.md). La prueba final entre dos dispositivos requiere activar el proyecto del equipo.
 
+Para ver las pantallas de error, abre `/404.html`, `/500.html` o `/503.html` al servir `dist/`. El texto «USFQ · Cumbayá, Ecuador» del pie abre la vista previa del 404. Para probar una URL inexistente con estado HTTP 404 real, usa `npx --yes serve dist -p 8000` y abre `/ruta-inexistente`. En producción el alojamiento debe devolver `404.html` como documento de error, sin convertirlo en una respuesta 200. Las pantallas 500/503 también se muestran si la carga inicial de una sesión recibe ese código de Supabase; los errores al guardar siguen en la vista donde ocurrieron.
+
