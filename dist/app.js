@@ -71,6 +71,7 @@
     placeFilter = "",
     personFilter = "",
     selected = "",
+    stepFlash = "",
     chosenDay = "",
     month = "",
     busy = false,
@@ -116,9 +117,39 @@
     "Por vencer": ["clock", "amber"],
     Tardía: ["clock", "red"],
   };
-  function badge(s) {
+  const morphMemory = new Map();
+  const morphPending = new Map();
+  const motionOff = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function morphHtml(key, text) {
+    const prev = morphMemory.get(key);
+    if (prev && prev !== text) morphPending.set(key, prev);
+    else if (morphPending.get(key) === undefined) morphPending.delete(key);
+    morphMemory.set(key, text);
+    const from = morphPending.get(key);
+    if (!from || from === text)
+      return '<span class="morph">' + esc(text) + "</span>";
+    return (
+      '<span class="morph" data-morph="' +
+      esc(key) +
+      '" data-from="' +
+      esc(from) +
+      '" data-to="' +
+      esc(text) +
+      '">' +
+      esc(text) +
+      "</span>"
+    );
+  }
+  function badge(s, key) {
     const [i, c] = statusInfo[s];
-    return '<span class="badge ' + c + '">' + icon(i, 13) + esc(s) + "</span>";
+    return (
+      '<span class="badge ' +
+      c +
+      '">' +
+      icon(i, 13) +
+      morphHtml(key || "badge-" + s, s) +
+      "</span>"
+    );
   }
   const btn = (action, label, ico = "", cls = "", id = "") =>
     '<button class="' +
@@ -203,7 +234,7 @@
       "/" +
       t.steps.length +
       ' pasos</small></span><span class="rowstate">' +
-      badge(s) +
+      badge(s, "row-" + t.id) +
       "</span>" +
       icon("chev", 15) +
       "</button>"
@@ -224,10 +255,13 @@
   function progress(ts) {
     let n = ts.filter((t) => t.completedAt).length,
       p = ts.length ? Math.round((100 * n) / ts.length) : 0;
+    const label = ts.length && p === 100 ? "COMPLETADO" : "CUMPLIMIENTO";
     return (
       '<button class="progressCard panel" data-act="filtergo" data-id="Completada"><span class="eyeline">' +
       icon("activity") +
-      ' CUMPLIMIENTO</span><strong class="percent">' +
+      " " +
+      morphHtml("cumplimiento", label) +
+      '</span><strong class="percent">' +
       p +
       '<small>%</small></strong><span class="segments" style="--pct:' +
       p +
@@ -244,6 +278,35 @@
     "</h2>" +
     (action ? btn("nav", label, "", "textBtn", action) : "") +
     "</div>";
+  const filterName = (f) =>
+    ({
+      Vencida: "Vencidas",
+      Completada: "Completadas",
+      Pendiente: "Pendientes",
+      "No asignada": "Sin asignar",
+    }[f] || f);
+  const filterCount = (f) =>
+    f === "Archivadas"
+      ? db.tasks.filter((t) => t.archivedAt).length
+      : active().filter((t) => matches(t, f)).length;
+  function cascade(text) {
+    let i = 0;
+    return (
+      '<span class="cascade" aria-hidden="true">' +
+      [...text]
+        .map((ch) =>
+          ch === " "
+            ? '<span class="cascadeSpace">\u00A0</span>'
+            : '<span class="cascadeLetter" style="--i:' +
+              i++ +
+              '">' +
+              esc(ch) +
+              "</span>",
+        )
+        .join("") +
+      "</span>"
+    );
+  }
   const filters = (all = false) =>
     '<div class="chips">' +
     (all
@@ -255,26 +318,27 @@
           "Pendiente",
           "No asignada",
           "Completada",
-          ...(admin()?["Archivadas"]:[]),
+          ...(admin() ? ["Archivadas"] : []),
         ]
       : ["Todas", "Por vencer", "Vencida", "Completada"]
     )
-      .map((f) =>
-        btn(
-          "filter",
-          ({
-            Vencida: "Vencidas",
-            Completada: "Completadas",
-            Pendiente: "Pendientes",
-            "No asignada": "Sin asignar",
-          }[f] || f) +
-            "  " +
-            (f==="Archivadas"?db.tasks.filter(t=>t.archivedAt):active().filter((t) => matches(t, f))).length,
-          "",
-          filter === f ? "chip selected" : "chip",
-          f,
-        ),
-      )
+      .map((f) => {
+        const name = filterName(f);
+        const count = String(filterCount(f));
+        return (
+          '<button class="' +
+          (filter === f ? "chip selected" : "chip") +
+          '" data-act="filter" data-id="' +
+          esc(f) +
+          '" aria-label="' +
+          esc(name + " " + count) +
+          '">' +
+          cascade(name) +
+          '<span class="chipCount">' +
+          esc(count) +
+          "</span></button>"
+        );
+      })
       .join("") +
     "</div>";
   function venue(p) {
@@ -391,25 +455,95 @@
       "</section>"
     );
   }
+  const fold = (s) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
+  const mapSpots = {
+    "patio interno da vinci": { x: "27.5%", y: "14.5%", card: "left:0;top:22%" },
+    "salon azul": {
+      x: "39%",
+      y: "18.5%",
+      card: "left:50%;top:0;transform:translateX(-50%)",
+    },
+    casablanca: { x: "48.5%", y: "17%", card: "right:0;top:34%" },
+    "patio calderon": { x: "21%", y: "43%", card: "left:2%;top:68%" },
+  };
+  function mapCard(p, spot) {
+    const n = active().filter((t) => t.placeId === p.id).length;
+    return (
+      '<div class="mapCard" data-place="' +
+      esc(p.id) +
+      '" style="' +
+      spot.card +
+      '"><button class="mapGo" data-act="placego" data-id="' +
+      esc(p.id) +
+      '" data-place="' +
+      esc(p.id) +
+      '"><span class="venueIcon">' +
+      icon("pin") +
+      "</span><span><b>" +
+      esc(p.name) +
+      "</b><small>" +
+      n +
+      " " +
+      (n === 1 ? "tarea" : "tareas") +
+      "</small></span>" +
+      icon("chev", 14) +
+      "</button>" +
+      (admin() ? btn("editplace", "Editar", "edit", "smallbtn", p.id) : "") +
+      "</div>"
+    );
+  }
   function venues() {
+    const known = [];
+    const extra = [];
+    db.places.forEach((p) => {
+      const spot = mapSpots[fold(p.name)];
+      if (spot) known.push([p, spot]);
+      else extra.push(p);
+    });
     return (
       heading(
         "Lugares",
         admin() ? btn("editplace", "Nuevo lugar", "plus", "primary") : "",
       ) +
-      '<div class="tileGrid">' +
-      db.places
+      '<section class="mapStage"><div class="mapFrame"><img class="mapPhoto" src="assets/mapa-campus.jpg" alt="Mapa ilustrado del campus USFQ en Cumbayá">' +
+      known
         .map(
-          (p) =>
-            '<article class="panel">' +
-            venue(p) +
-            (admin()
-              ? btn("editplace", "Editar nombre", "edit", "smallbtn", p.id)
-              : "") +
-            "</article>",
+          ([p, spot]) =>
+            '<button class="mapHit" style="left:' +
+            spot.x +
+            ";top:" +
+            spot.y +
+            '" data-act="placego" data-id="' +
+            esc(p.id) +
+            '" data-place="' +
+            esc(p.id) +
+            '" aria-label="' +
+            esc(p.name) +
+            '"></button>',
         )
         .join("") +
-      "</div>"
+      '</div><svg class="mapSvg" aria-hidden="true"></svg>' +
+      known.map(([p, spot]) => mapCard(p, spot)).join("") +
+      "</section>" +
+      (extra.length
+        ? '<div class="tileGrid extraPlaces">' +
+          extra
+            .map(
+              (p) =>
+                '<article class="panel">' +
+                venue(p) +
+                (admin()
+                  ? btn("editplace", "Editar nombre", "edit", "smallbtn", p.id)
+                  : "") +
+                "</article>",
+            )
+            .join("") +
+          "</div>"
+        : "")
     );
   }
   function staff() {
@@ -418,7 +552,7 @@
         "Equipo de staff",
         btn("user", "Crear usuario", "plus", "primary"),
       ) +
-      '<div class="tileGrid">' +
+      '<label class="finder">Buscar en el equipo<input type="search" data-find="staff" placeholder="Nombre o correo" autocomplete="off"></label><p class="findEmpty" data-empty="staff" hidden>Nadie coincide con esa búsqueda.</p><div class="tileGrid">' +
       db.users
         .filter((u) => u.role === "student")
         .map(
@@ -534,11 +668,7 @@
       title = change ? "Crea tu clave" : "Iniciar sesión";
     const intro = change
       ? "<p>Elige tu contraseña personal para empezar tu turno.</p>"
-      : '<p class="authNote">' +
-        (mode === "staff"
-          ? "Entrada de staff. El formulario es el mismo."
-          : "Entrada de administración. El formulario es el mismo.") +
-        "</p>";
+      : "";
     const form =
       '<div class="auth" id="auth-panel">' +
       (change ? "" : authSegments(mode)) +
@@ -595,6 +725,171 @@
             }[view] || dashboard
           )();
     placeThumb(false);
+    queueMotion();
+  }
+  let shownView = "";
+  let enterTitle = false;
+  let motionQueued = false;
+  function queueMotion() {
+    if (user && !user.mustChange && shownView !== view) enterTitle = true;
+    shownView = user && !user.mustChange ? view : "";
+    if (motionQueued) return;
+    motionQueued = true;
+    requestAnimationFrame(() => {
+      motionQueued = false;
+      if (enterTitle) {
+        enterTitle = false;
+        playKinetic();
+      }
+      playMorphs();
+      drawMap();
+    });
+  }
+  function playKinetic() {
+    const h1 = document.querySelector(".heading h1");
+    if (!h1 || motionOff()) return;
+    const text = h1.textContent;
+    h1.replaceChildren();
+    let n = 0;
+    text.split(/(\s+)/).forEach((part) => {
+      if (!part.trim()) {
+        h1.append(part);
+        return;
+      }
+      const mask = document.createElement("span");
+      mask.className = "kineticMask";
+      const word = document.createElement("span");
+      word.className = "kineticWord";
+      word.style.setProperty("--i", String(n++));
+      word.textContent = part;
+      mask.append(word);
+      h1.append(mask);
+    });
+    requestAnimationFrame(() => h1.classList.add("kineticOn"));
+  }
+  function charRow(text, kind) {
+    const row = document.createElement("span");
+    row.className = kind;
+    row.setAttribute("aria-hidden", "true");
+    [...text].forEach((ch, i) => {
+      const s = document.createElement("span");
+      s.className = "morphChar";
+      s.style.setProperty("--i", String(i));
+      s.textContent = ch === " " ? "\u00a0" : ch;
+      row.append(s);
+    });
+    return row;
+  }
+  function playMorphs() {
+    document.querySelectorAll("[data-morph]").forEach((el) => {
+      const to = el.dataset.to;
+      morphPending.delete(el.dataset.morph);
+      if (motionOff()) {
+        el.textContent = to;
+        return;
+      }
+      el.classList.add("morphing");
+      el.setAttribute("aria-label", to);
+      el.replaceChildren(charRow(el.dataset.from, "out"), charRow(to, "in"));
+      const ms = 680 + Math.max(el.dataset.from.length, to.length) * 28 + 40;
+      setTimeout(() => {
+        el.classList.remove("morphing");
+        el.removeAttribute("aria-label");
+        el.textContent = to;
+      }, ms);
+    });
+  }
+  function leader(card, pin) {
+    const left = card.left;
+    const right = card.right;
+    const top = card.top;
+    const bottom = card.bottom;
+    const midX = (left + right) / 2;
+    const midY = (top + bottom) / 2;
+    const dx = pin.x - midX;
+    const dy = pin.y - midY;
+    const side = Math.abs(dx) >= Math.abs(dy);
+    const x1 = side ? (dx >= 0 ? right : left) : midX;
+    const y1 = side ? midY : dy >= 0 ? bottom : top;
+    const dir = dx === 0 ? 1 : dx > 0 ? 1 : -1;
+    const room = Math.abs(pin.x - x1);
+    const stub = side ? Math.min(64, Math.max(28, room * 0.45)) : 42;
+    return { x1, y1, x2: x1 + dir * stub, y2: y1 };
+  }
+  function drawMap() {
+    const stage = document.querySelector(".mapStage");
+    if (!stage) return;
+    const svg = stage.querySelector(".mapSvg");
+    const box = stage.getBoundingClientRect();
+    if (!box.width || !svg) return;
+    if (box.width <= 860) {
+      svg.innerHTML = "";
+      return;
+    }
+    svg.setAttribute("viewBox", "0 0 " + box.width + " " + box.height);
+    svg.innerHTML = [...stage.querySelectorAll(".mapCard")]
+      .map((card) => {
+        const id = card.dataset.place;
+        const pin = stage.querySelector(
+          '.mapHit[data-place="' + CSS.escape(id) + '"]',
+        );
+        if (!pin) return "";
+        const a = card.getBoundingClientRect();
+        const b = pin.getBoundingClientRect();
+        const pinPt = {
+          x: b.left + b.width / 2 - box.left,
+          y: b.top + b.height / 2 - box.top,
+        };
+        const cardBox = {
+          left: a.left - box.left,
+          right: a.right - box.left,
+          top: a.top - box.top,
+          bottom: a.bottom - box.top,
+        };
+        const arm = leader(cardBox, pinPt);
+        return (
+          '<g class="mapLink" data-for="' +
+          id +
+          '"><path d="M ' +
+          arm.x1 +
+          " " +
+          arm.y1 +
+          " H " +
+          arm.x2 +
+          " L " +
+          pinPt.x +
+          " " +
+          pinPt.y +
+          '"/><circle cx="' +
+          arm.x1 +
+          '" cy="' +
+          arm.y1 +
+          '" r="4"/></g>'
+        );
+      })
+      .join("");
+    if (!stage.dataset.bound) {
+      stage.dataset.bound = "1";
+      const mark = (id) => {
+        stage.querySelectorAll(".on").forEach((n) => n.classList.remove("on"));
+        if (!id) return;
+        stage.querySelectorAll("[data-place]").forEach((n) => {
+          if (n.dataset.place === id) n.classList.add("on");
+        });
+        stage.querySelectorAll(".mapLink").forEach((link) => {
+          link.classList.toggle("on", link.dataset.for === id);
+        });
+      };
+      stage.addEventListener("pointerover", (e) => {
+        mark(e.target.closest("[data-place]")?.dataset.place || "");
+      });
+      stage.addEventListener("pointerleave", () => mark(""));
+    }
+    const img = stage.querySelector("img");
+    if (img && !img.complete && !img.dataset.wait) {
+      img.dataset.wait = "1";
+      img.addEventListener("load", drawMap, { once: true });
+    }
   }
   function placeThumb(animate) {
     const track = document.querySelector(".segmented");
@@ -657,7 +952,10 @@
     ' value="' +
     esc(value) +
     '"></label>';
-  const picks = (arr, name, chosen = [], multi = false) =>
+  const picks = (arr, name, chosen = [], multi = false, search = false) =>
+    (search
+      ? '<label class="finder">Buscar<input type="search" data-find="picks" placeholder="Nombre del responsable" autocomplete="off"></label><p class="findEmpty" data-empty="picks" hidden>Nadie coincide con esa búsqueda.</p>'
+      : "") +
     '<div class="picks">' +
     arr
       .map(
@@ -696,6 +994,7 @@
           "people",
           [],
           true,
+          true,
         ) +
         '</fieldset><label>Checklist · un paso por línea<textarea required rows="3" name="steps" placeholder="Ordenar las credenciales"></textarea></label><label class="notebox">Observaciones · opcional<textarea name="notes" rows="2"></textarea></label><button class="primary">' +
         icon("plus") +
@@ -733,6 +1032,7 @@
           "people",
           t.assignees,
           true,
+          true,
         ) +
         "</fieldset>" +
         steps +
@@ -743,16 +1043,18 @@
     );
   }
   function detail(t) {
+    const flash = stepFlash;
+    stepFlash = "";
     const done = t.steps.filter((s) => s.done).length,
       editable = student() && !t.completedAt;
     modal(
       t.title,
       '<div class="badges">' +
-        badge(execution(t)) +
-        (state(t) === "Vencida" ? badge("Vencida") : "") +
-        (soon(t) ? badge("Por vencer") : "") +
+        badge(execution(t), "exec-" + t.id) +
+        (state(t) === "Vencida" ? badge("Vencida", "due-" + t.id) : "") +
+        (soon(t) ? badge("Por vencer", "soon-" + t.id) : "") +
         (t.completedAt && new Date(t.completedAt) > new Date(t.due)
-          ? badge("Tardía")
+          ? badge("Tardía", "late-" + t.id)
           : "") +
         "</div><p>" +
         esc(t.description) +
@@ -781,12 +1083,17 @@
             (s) =>
               '<label><input type="checkbox" data-step="' +
               esc(s.id) +
+              '" aria-label="' +
+              esc(s.text) +
               '" ' +
               (s.done ? "checked" : "") +
               " " +
               (editable ? "" : "disabled") +
-              "><span>" +
-              esc(s.text) +
+              '><span class="stepText' +
+              (s.done ? " struck" : "") +
+              (flash === s.id ? " play" : "") +
+              '" aria-hidden="true">' +
+              cascade(s.text) +
               "</span></label>",
           )
           .join("") +
@@ -850,12 +1157,6 @@
       });
       const thumb = document.querySelector(".segmentedThumb");
       if (thumb) placeThumb(true);
-      const note = document.querySelector(".authNote");
-      if (note)
-        note.textContent =
-          authMode === "staff"
-            ? "Entrada de staff. El formulario es el mismo."
-            : "Entrada de administración. El formulario es el mismo.";
       document.getElementById("auth-" + authMode)?.focus();
       return;
     }
@@ -970,6 +1271,7 @@
             "people",
             t.assignees,
             true,
+            true,
           ) +
           '<button class="primary">Guardar asignación</button></form>',
       );
@@ -1006,7 +1308,10 @@
       busy = false;
     }
   }
-  window.addEventListener("resize", () => placeThumb(false));
+  window.addEventListener("resize", () => {
+    placeThumb(false);
+    drawMap();
+  });
   document.fonts?.ready.then(() => placeThumb(false));
   if (window.ResizeObserver) {
     const sizes = new ResizeObserver(() => placeThumb(false));
@@ -1024,12 +1329,43 @@
     };
   }
   document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.dataset?.find) {
+      e.preventDefault();
+      return;
+    }
     if (!e.target.closest(".segment")) return;
     if (e.key !== "ArrowRight" && e.key !== "ArrowLeft" && e.key !== "Home" && e.key !== "End")
       return;
     e.preventDefault();
     const id = e.key === "ArrowLeft" || e.key === "Home" ? "admin" : "staff";
     guarded(() => action("authmode", id));
+  });
+  document.addEventListener("input", (e) => {
+    const input = e.target;
+    if (input.dataset.find === "staff") {
+      const q = input.value.trim().toLowerCase();
+      let n = 0;
+      document.querySelectorAll(".staffcard").forEach((card) => {
+        const show = !q || card.textContent.toLowerCase().includes(q);
+        card.hidden = !show;
+        if (show) n++;
+      });
+      const empty = document.querySelector('[data-empty="staff"]');
+      if (empty) empty.hidden = !q || n > 0;
+    }
+    if (input.dataset.find === "picks") {
+      const scope = input.closest("fieldset") || input.closest("form");
+      const q = input.value.trim().toLowerCase();
+      let n = 0;
+      scope.querySelectorAll(".picks label").forEach((lab) => {
+        const on = lab.querySelector("input")?.checked;
+        const show = !q || on || lab.textContent.toLowerCase().includes(q);
+        lab.hidden = !show;
+        if (show) n++;
+      });
+      const empty = scope.querySelector("[data-empty]");
+      if (empty) empty.hidden = !q || n > 0;
+    }
   });
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-act]");
@@ -1057,7 +1393,9 @@
       guarded(async () => {
         await api.toggleStep(selected, el.dataset.step, value);
         await refresh();
-        detail(db.tasks.find((t) => t.id === selected));
+        stepFlash = el.dataset.step;
+        const task = db.tasks.find((t) => t.id === selected);
+        if (task) detail(task);
       });
     }
   });
