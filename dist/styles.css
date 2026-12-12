@@ -377,6 +377,11 @@ h3 {
   padding: 5px 10px;
   background: #18151b;
   font-size: 13px;
+  gap: 0.7em;
+  max-width: 100%;
+}
+.chipCount {
+  font-variant-numeric: tabular-nums;
 }
 .taskrow,
 .venue {
@@ -684,6 +689,22 @@ legend {
   width: 20px;
   min-height: 20px;
   accent-color: var(--purple);
+  flex: none;
+}
+.stepText {
+  min-width: 0;
+  flex: 1;
+}
+.stepText .cascade {
+  white-space: normal;
+}
+.stepText.struck .cascadeLetter {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+.stepText.play .cascadeLetter {
+  animation: letterFlap 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 0.04s);
 }
 progress {
   width: 100%;
@@ -1034,4 +1055,270 @@ hr {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.badge {
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.morph {
+  display: inline-grid;
+  justify-items: center;
+}
+.morph.morphing > span {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  justify-content: center;
+}
+.morphChar {
+  display: inline-block;
+  white-space: pre;
+}
+.morph .out .morphChar {
+  animation: morphOut 680ms both;
+  animation-delay: calc(var(--i) * 28ms);
+}
+.morph .in .morphChar {
+  animation: morphIn 680ms both;
+  animation-delay: calc(var(--i) * 28ms);
+}
+@keyframes morphOut {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(-0.4em);
+  }
+}
+@keyframes morphIn {
+  from {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(0.4em);
+  }
+}
+.kineticMask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.06em;
+}
+.kineticWord {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(22px);
+}
+.kineticOn .kineticWord {
+  animation: kineticIn 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation-delay: calc(var(--i) * 0.075s);
+}
+@keyframes kineticIn {
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+.cascade {
+  display: inline-block;
+  perspective: 500px;
+  white-space: nowrap;
+}
+.cascadeLetter,
+.cascadeSpace {
+  display: inline-block;
+  transform-origin: center bottom;
+}
+.cascadeSpace {
+  width: 0.35em;
+}
+.chip:hover .cascadeLetter,
+.chip:focus-visible .cascadeLetter {
+  animation: letterFlap 0.58s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 0.04s);
+}
+@keyframes letterFlap {
+  0% {
+    transform: rotateX(0);
+    filter: blur(0);
+  }
+  38% {
+    transform: rotateX(-72deg) translateY(-3px);
+    filter: blur(1.4px);
+  }
+  100% {
+    transform: rotateX(0);
+    filter: blur(0);
+  }
+}
+.finder {
+  margin: 0 0 12px;
+  max-width: 420px;
+}
+.findEmpty {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.mapStage {
+  position: relative;
+  margin: 4px 0 36px;
+  padding-top: 86px;
+}
+.mapFrame {
+  position: relative;
+  width: min(760px, 68%);
+  margin: 0 auto;
+}
+.mapPhoto {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mapHit {
+  position: absolute;
+  z-index: 2;
+  width: 48px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%, -50%);
+}
+.mapHit:hover,
+.mapHit.on,
+.mapHit:focus-visible {
+  background: #a46cfb33;
+  border-color: var(--purple);
+}
+.mapSvg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.mapLink path {
+  fill: none;
+  stroke: #c9a2ff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 3px #a46cfb);
+}
+.mapLink circle {
+  fill: #f4e9ff;
+  stroke: #a46cfb;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 6px #a46cfb);
+}
+.mapLink.on path {
+  stroke: #eddfff;
+  stroke-width: 2;
+}
+.mapCard {
+  position: absolute;
+  z-index: 3;
+  width: min(230px, 34vw);
+  padding: 12px;
+  background: #16131b;
+  border: 1px solid #3a3344;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.mapCard.on,
+.mapCard:hover {
+  border-color: var(--purple);
+}
+.mapGo {
+  width: 100%;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+}
+.mapGo:hover,
+.mapGo:active {
+  background: transparent;
+  border: 0;
+}
+.mapGo .venueIcon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #2a1840;
+  color: #f0dcff;
+  box-shadow:
+    0 0 0 1px #a46cfb,
+    0 0 14px #a46cfbcc;
+}
+.mapGo span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.mapGo b {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.mapGo small {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 13px;
+}
+.mapGo svg:last-child {
+  margin-left: auto;
+  color: #ad9fb8;
+}
+.mapCard .smallbtn {
+  margin: 8px 0 0;
+  align-self: flex-start;
+}
+.extraPlaces {
+  margin-top: 8px;
+}
+@media (max-width: 860px) {
+  .mapStage {
+    padding-top: 0;
+  }
+  .mapFrame {
+    width: 100%;
+  }
+  .mapCard {
+    position: static;
+    width: 100%;
+    margin-top: 10px;
+    transform: none !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+  }
+  .mapSvg {
+    display: none;
+  }
+  .chips {
+    padding: 0 12px 10px;
+  }
+  .chip {
+    padding: 5px 8px;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kineticWord,
+  .morphChar,
+  .cascadeLetter {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    animation: none !important;
+  }
 }
