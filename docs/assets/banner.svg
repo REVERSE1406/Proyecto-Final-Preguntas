@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img" aria-labelledby="title description">
+  <title id="title">Interact2Hack &#183; Parte de turno</title>
+  <desc id="description">Organizador de tareas del staff. Campus USFQ, del 19 al 21 de febrero de 2027.</desc>
+  <rect width="1000" height="340" fill="#050307"/>
+  <rect x="20" y="20" width="960" height="300" fill="#0B0612" stroke="#342D3D" stroke-width="2"/>
+  <path d="M20 20h96M20 20v56m960 244h-96m96 0v-56" fill="none" stroke="#A46CFB" stroke-width="3"/>
+  <g fill="none" stroke="#5B2BB5" stroke-width="2" opacity=".65">
+    <path d="M810 56h-38l-83 83h-63m328-55h-155l-82 82h-56m293 0H830l-68 68h-75m267-28H840l-66 66h-42"/>
+    <circle cx="810" cy="56" r="4"/>
+    <circle cx="626" cy="139" r="4"/>
+    <circle cx="661" cy="166" r="4"/>
+    <circle cx="687" cy="234" r="4"/>
+    <circle cx="732" cy="272" r="4"/>
+  </g>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <rect x="62" y="66" width="12" height="12" fill="#A46CFB"/>
+    <text x="88" y="79" fill="#C6A3FF" font-size="24" font-weight="700" letter-spacing="3">INTERACT2HACK &#183; STAFF</text>
+    <text x="58" y="168" fill="#FFFFFF" font-size="68" font-weight="900">PARTE DE TURNO</text>
+    <text x="62" y="217" fill="#BFB8C7" font-size="27">Organizador de tareas del staff</text>
+    <path d="M62 243h530" stroke="#342D3D" stroke-width="2"/>
+    <text x="62" y="282" fill="#C6A3FF" font-size="23" font-weight="700" letter-spacing="1">CAMPUS USFQ &#183; 19&#8211;21 FEB 2027</text>
+  </g>
+</svg>
