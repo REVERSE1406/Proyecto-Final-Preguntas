@@ -442,6 +442,13 @@ h3 {
 .rowstate {
   margin-left: auto;
 }
+.rowstate.withDeadline {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
 .badge {
   font-size: 11px;
   line-height: 1.5;
@@ -501,15 +508,33 @@ h3 {
   margin: 5px;
   min-height: 48px;
 }
+.staffList {
+  display: grid;
+  gap: 15px;
+}
 .staffcard {
   display: flex;
   flex-direction: column;
   align-items: start;
+  min-width: 0;
   text-align: left;
-  padding: 22px;
+  padding: 18px 20px 34px;
 }
-.staffcard small {
+.staffcard[hidden] {
+  display: none;
+}
+.staffIdentity {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+  max-width: 100%;
   overflow-wrap: anywhere;
+}
+.staffActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
 }
 .listing,
 .calendar,
@@ -904,6 +929,9 @@ hr {
   .rowstate {
     align-self: flex-start;
   }
+  .rowstate.withDeadline {
+    flex-basis: 100%;
+  }
   .taskrow {
     flex-wrap: wrap;
   }
@@ -997,6 +1025,12 @@ hr {
   }
   .heading .primary {
     padding: 10px 12px;
+  }
+  .staffcard {
+    padding: 16px 16px 22px;
+  }
+  .staffActions button {
+    padding-inline: 12px;
   }
   .taskrow {
     padding: 13px 14px;
@@ -1279,7 +1313,7 @@ hr {
   color: var(--muted);
   font-size: 13px;
 }
-.mapGo svg:last-child {
+.mapGo > svg:last-child {
   margin-left: auto;
   color: #ad9fb8;
 }

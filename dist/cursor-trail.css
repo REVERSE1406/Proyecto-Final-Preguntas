@@ -1,0 +1,21 @@
+.cursor-trail {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.cursor-trail img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(42px, 6vw, 78px);
+  height: auto;
+  transform-origin: center;
+  filter: drop-shadow(0 0 6px #a46cfb80);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-trail { display: none; }
+}
