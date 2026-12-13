@@ -1,12 +1,15 @@
 # Staff
 
-**Ana Torres**  
-ana@ejemplo.test  
+**Ana Torres**
+
+ana@ejemplo.test
+
 [2 tareas asignadas] [Restablecer clave] [Dar de baja]
 
 ## Confirmación
 
-**Dar de baja a Ana Torres**  
+**Dar de baja a Ana Torres**
+
 Perderá el acceso al turno. Las tareas abiertas que tengan otro responsable conservarán su asignación y avance.
 
 [Cancelar] [Confirmar baja]
@@ -15,7 +18,8 @@ Perderá el acceso al turno. Las tareas abiertas que tengan otro responsable con
 
 ## Resultado
 
-**Baja registrada**  
+**Baja registrada**
+
 Ana Torres ya no tiene acceso al turno.
 
 **Tareas que quedaron sin asignar**
