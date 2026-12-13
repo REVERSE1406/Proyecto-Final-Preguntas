@@ -4,7 +4,7 @@ Aplicación interna del staff. El administrador publica tareas, edita los lugare
 
 **Equipo:** Martin Bastidas y Ariel Bourgeat.
 
-**Aplicación:** https://interact2hack-parte-de-turno.chattyounce8.chatgpt.site
+**Aplicación:** https://reverse1406.github.io/Proyecto-Final-Preguntas/dist/ 
 **Repositorio del equipo:** https://github.com/REVERSE1406/Proyecto-Final-Preguntas
 
 ## Activar Supabase
