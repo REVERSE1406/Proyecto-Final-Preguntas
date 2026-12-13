@@ -181,6 +181,7 @@
     createUser: ({ name, email }) => edge({ action: "create", name, email }),
     resetUser: (userId) => edge({ action: "reset", userId }),
     deactivateUser: (userId) => edge({ action: "deactivate", userId }),
+    reinstateUser: (userId) => edge({ action: "reinstate", userId }),
     editTask: (id, t) =>
       rpc("edit", {
         p_task: id,

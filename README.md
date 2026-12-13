@@ -13,13 +13,14 @@
 
 Aplicación interna del staff de Interact2Hack. El administrador publica tareas, edita los lugares, asigna responsables y gestiona usuarios. El estudiante consulta sus asignaciones desde el celular, comparte el checklist con sus compañeros y confirma la ejecución. El calendario permite elegir un día para consultar sus vencimientos.
 
-- **Aplicación:** https://interact2hack-parte-de-turno.chattyounce8.chatgpt.site
+- **Aplicación:** [Interact2Hack en GitHub Pages](https://reverse1406.github.io/Proyecto-Final-Preguntas/dist/)
 - **Repositorio del equipo:** https://github.com/REVERSE1406/Proyecto-Final-Preguntas
+- **Equipo:** Martin Bastidas y Ariel Bourgeat.
 
 ## Cómo está hecho
 
 - **Frontend:** HTML, CSS y JavaScript sin compilación, dentro de `dist/`. No requiere instalar dependencias para abrirlo.
-- **Backend:** Supabase. Auth para el acceso, Postgres con políticas de acceso por fila (RLS) para los datos y la Edge Function `staff-access` para alta y baja de cuentas, restablecimiento y cambio de contraseña.
+- **Backend:** Supabase. Auth para el acceso, Postgres con políticas de acceso por fila (RLS) para los datos y la Edge Function `staff-access` para alta, baja y reintegración de cuentas, restablecimiento y cambio de contraseña.
 - **Esquema:** migraciones versionadas en `supabase/migrations/`. Los cambios de datos operativos pasan por funciones SQL con `security definer`; el rol anónimo no tiene permisos de escritura.
 - **Actualización:** la pantalla consulta periódicamente a Supabase para reflejar los cambios de los compañeros.
 
@@ -34,13 +35,6 @@ La barra superior muestra el logo, las secciones y el menú de cuenta. El admini
 | **Iniciar sesión** | Todos | Entrada única con dos pestañas visuales, **Administración** y **Staff**, sobre la imagen de la jornada («Parte de turno», 19–21 FEB 2027, Campus USFQ). Correo, contraseña y botón «Entrar al tablero». ([captura](docs/specs/06-acceso-unico/capturas/entrada-staff.png)) |
 | **Elegir contraseña** | Estudiante con clave temporal | Se muestra antes de ver cualquier tarea. Pide una contraseña personal de mínimo 10 caracteres. |
 
-### Secciones principales
-
-**Equipo:** Martin Bastidas y Ariel Bourgeat.
-
-**Aplicación:** https://reverse1406.github.io/Proyecto-Final-Preguntas/dist/ 
-**Repositorio del equipo:** https://github.com/REVERSE1406/Proyecto-Final-Preguntas
-
 ## Activar Supabase
 
 1. Crea un proyecto en Supabase. En Authentication habilita el proveedor Email y desactiva el registro público.
@@ -50,11 +44,12 @@ La barra superior muestra el logo, las secciones y el menú de cuenta. El admini
 
 **¿Dónde cambio la conexión?** El archivo `dist/config.js` contiene `url` y `publishableKey`. La clave privada solo se introduce en la terminal para crear la cuenta administradora. Consulta [la guía de Supabase](docs/operacion/supabase.md) para los pasos manuales.
 
-**Si ya tienes un proyecto activado antes de la baja de staff,** vincúlalo con `supabase link --project-ref TU_REFERENCIA` si aún no está vinculado. Revisa el historial con `supabase migration list` y confirma que la migración base esté registrada y que solo figuren los cambios esperados antes de usar `supabase db push`. Aplica `202612110001` si está pendiente y después actualiza la función con `supabase functions deploy staff-access --project-ref TU_REFERENCIA --use-api`. Si el esquema base se instaló desde el SQL Editor, no lo ejecutes de nuevo.
+**Si ya tienes un proyecto activado,** vincúlalo con `supabase link --project-ref TU_REFERENCIA` si aún no está vinculado. Comprueba con `supabase migration list` que la migración base esté registrada. Aplica con `supabase db push` las migraciones pendientes de baja (`202612110001`) y reintegración (`20261213231830`) antes de actualizar la función con `supabase functions deploy staff-access --project-ref TU_REFERENCIA --use-api`. Si el esquema base se instaló desde el SQL Editor, no lo ejecutes de nuevo.
 
 ## Durante el turno
 
 - **Staff.** Crea usuarios, restablece sus claves y da de baja a estudiantes con confirmación. El resultado indica qué tareas quedaron sin asignar. Para asignar la primera tarea, crea primero al menos un estudiante.
+- **Reintegración.** En una ficha dada de baja, **Reintegrar** devuelve el acceso a la misma cuenta. La persona debe iniciar sesión nuevamente. Se conserva su historial y la clave vigente; las tareas retiradas requieren una nueva asignación.
 - **Lugares.** Incluye Salón Azul, Casablanca, Patio Interno Da Vinci y Patio Calderón. Renombrar una sede conserva sus tareas.
 - **Tareas.** Publica el título, instrucciones, lugar, vencimiento y checklist. La asignación admite varios estudiantes. La tarjeta final permite añadir observaciones.
 - **Ejecución.** Cada responsable debe abrir la ficha antes del plazo. Con la ficha abierta puede terminar después. Al salir pierde el permiso de continuar tarde. Las confirmaciones posteriores al plazo conservan la señal «Tardía».
@@ -64,7 +59,7 @@ La barra superior muestra el logo, las secciones y el menú de cuenta. El admini
 
 ## Verificación
 
-`python3 .claude/hooks/revisar.py` comprueba trazabilidad y archivos públicos. `node docs/specs/verificacion/demo.mjs` ejecuta casos aislados del recorrido. Para verificar las migraciones en PostgreSQL/WASM instala `npm install --no-save --package-lock=false @electric-sql/pglite@0.6.1` y ejecuta `node tests/supabase-db.mjs`. Las comprobaciones visuales y sus capturas están en [el registro del recorrido](docs/specs/verificacion.md). La prueba final entre dos dispositivos requiere activar el proyecto del equipo.
+`python3 .claude/hooks/revisar.py` comprueba trazabilidad y archivos públicos. `node docs/specs/verificacion/demo.mjs` ejecuta casos aislados del recorrido. Para verificar las migraciones y las acciones de baja y reintegración en PostgreSQL/WASM, usa Node.js 22.13 o posterior, instala `npm install --no-save --package-lock=false @electric-sql/pglite@0.6.1` y ejecuta `node tests/supabase-db.mjs`. Las comprobaciones visuales están en [el registro del recorrido](docs/specs/verificacion.md) y en [la spec de reintegración](docs/specs/14-reintegracion-staff.md). La prueba final entre dos dispositivos requiere activar el proyecto del equipo.
 
 Para ver las pantallas de error, abre `/404.html`, `/500.html` o `/503.html` al servir `dist/`. El texto «USFQ · Cumbayá, Ecuador» del pie abre la vista previa del 404. Para probar una URL inexistente con estado HTTP 404 real, usa `npx --yes serve dist -p 8000` y abre `/ruta-inexistente`. En producción el alojamiento debe devolver `404.html` como documento de error, sin convertirlo en una respuesta 200.
 

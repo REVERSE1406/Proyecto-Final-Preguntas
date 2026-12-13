@@ -39,34 +39,40 @@ Deno.serve(async (req) => {
   if (error || !user) return reply({ error: "La sesión caducó." }, 401);
   try {
     const body = await req.json();
+    const deactivate = body.action === "deactivate";
+    const reinstate = body.action === "reinstate";
     if (
       body.action === "create" || body.action === "reset" ||
-      body.action === "deactivate"
+      deactivate || reinstate
     ) {
       // Un JWT preexistente de una cuenta rotada tampoco sirve para administrar.
       const { error: adminError } = await caller.rpc("staff_assert_admin");
       if (adminError)
         return reply({ error: "Se requiere un administrador activo." }, 403);
-      if (body.action === "deactivate") {
+      if (deactivate || reinstate) {
         const userId = body.userId;
         if (
           typeof userId !== "string" ||
           !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(userId)
         )
           return reply({ error: "Identificador de cuenta inválido." }, 400);
-        // La RPC vuelve a verificar al administrador y aplica el ban de Auth
-        // en la misma transacción que el perfil y las asignaciones.
-        const { error: deactivation } = await caller.rpc("staff_deactivate", {
-          p_user: userId,
-        });
-        if (!deactivation) return reply({ ok: true });
-        if (deactivation.code === "42501")
+        // Las RPC vuelven a verificar el rol y cambian Auth y el perfil en la misma transacción.
+        const { error: statusError } = await caller.rpc(
+          deactivate ? "staff_deactivate" : "staff_reinstate",
+          { p_user: userId },
+        );
+        if (!statusError) return reply({ ok: true });
+        if (statusError.code === "42501")
           return reply({ error: "Se requiere un administrador activo." }, 403);
-        if (deactivation.code === "P0002")
+        if (statusError.code === "P0002")
           return reply({ error: "Cuenta de staff no encontrada." }, 404);
-        if (deactivation.code === "23514")
-          return reply({ error: deactivation.message }, 409);
-        return reply({ error: "No se pudo dar de baja la cuenta." }, 500);
+        if (statusError.code === "23514")
+          return reply({ error: statusError.message }, 409);
+        return reply({
+          error: deactivate
+            ? "No se pudo dar de baja la cuenta."
+            : "No se pudo reintegrar la cuenta.",
+        }, 500);
       }
       const password =
         "I2h!" + crypto.randomUUID().replaceAll("-", "").slice(0, 16);

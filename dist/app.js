@@ -569,7 +569,9 @@
             esc(u.name) +
             "</strong><small>" +
             esc(u.email) +
-            '</small></div><div class="staffActions">' +
+            "</small>" +
+            (availableStaff(u) ? "<small>Cuenta activa</small>" : "") +
+            '</div><div class="staffActions">' +
             (availableStaff(u)
               ? btn(
                   "staffgo",
@@ -581,7 +583,8 @@
                 ) +
                 btn("reset", "Restablecer clave", "edit", "", u.id) +
                 btn("deactivate", "Dar de baja", "", "danger", u.id)
-              : '<span class="error">Cuenta dada de baja</span>') +
+              : '<span class="error">Cuenta dada de baja</span>' +
+                btn("reinstate", "Reintegrar", "", "", u.id)) +
             "</div></article>",
         )
         .join("") +
@@ -1294,6 +1297,33 @@
         },
       );
     }
+    if ((a === "reinstate" || a === "doReinstate") && admin() &&
+        db.users.some((u) => u.id === id && u.role === "student" && u.active === false)) {
+      const name = person(id);
+      if (a === "reinstate")
+        return modal(
+          "Reintegrar a " + name,
+          "<p>Podrá iniciar sesión de nuevo. El historial se conserva y las tareas retiradas no se reasignan automáticamente.</p>" +
+            '<div class="actionbar">' +
+            btn("close", "Cancelar") +
+            btn("doReinstate", "Confirmar reintegración", "", "primary", id) +
+            "</div>",
+          "ADMINISTRACIÓN",
+        );
+      return saveWithRetry(
+        control,
+        () => api.reinstateUser(id),
+        async () => {
+          await refresh();
+          lastFocus = [...$("main").querySelectorAll("[data-act=staffgo]")]
+            .find((button) => button.dataset.id === id) ||
+            $("main").querySelector("[data-act=user]");
+          close();
+          message(name + " se reintegró al equipo. Su cuenta está activa.");
+        },
+        { pendingLabel: "Reintegrando…" },
+      );
+    }
     if (a === "new" && admin()) return newtask();
     if (a === "confirm") {
       const taskId = selected;
@@ -1357,8 +1387,9 @@
       });
   }
   const saveIssues = new WeakMap();
-  function saveWithRetry(control, write, after = refresh, { replaySafe = true } = {}) {
+  function saveWithRetry(control, write, after = refresh, { replaySafe = true, pendingLabel } = {}) {
     saveIssues.get(control)?.remove();
+    const originalLabel = pendingLabel && control.textContent;
     let saved = false;
     let result;
     let issue;
@@ -1366,6 +1397,10 @@
       if (!control.disabled) control.focus();
       issue?.remove();
       control.disabled = true;
+      if (pendingLabel) {
+        control.setAttribute("aria-busy", "true");
+        control.textContent = pendingLabel;
+      }
       const offline = !saved && navigator.onLine === false;
       let uncertain = false;
       try {
@@ -1393,7 +1428,7 @@
               ? "Se perdió la conexión al guardar. Revisa tu conexión."
               : e.message || "No se pudo guardar el cambio.";
         issue.append(feedback);
-        if (saved && control.dataset.act === "doDeactivate") {
+        if (saved && ["doDeactivate", "doReinstate"].includes(control.dataset.act)) {
           control.closest(".actionbar").querySelector("[data-act=close]").textContent = "Cerrar";
         }
         if (!uncertain && (saved || !e.status || e.status >= 500 || e.status === 408 || e.status === 429)) {
@@ -1407,6 +1442,10 @@
         anchor.after(issue);
         issue.querySelector("button")?.focus();
       } finally {
+        if (pendingLabel) {
+          control.removeAttribute("aria-busy");
+          control.textContent = originalLabel;
+        }
         // Una escritura confirmada solo puede reintentar la actualización.
         control.disabled = (saved || uncertain) && Boolean(issue?.isConnected);
       }
