@@ -1361,3 +1361,19 @@ hr {
     animation: none !important;
   }
 }
+
+.saveIssue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block: 8px;
+  width: 100%;
+}
+.saveIssue .error {
+  margin: 0;
+}
+.staffActions .danger,
+.actionbar .danger {
+  color: #ffa7ae;
+}

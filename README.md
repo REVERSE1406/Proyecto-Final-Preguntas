@@ -2,6 +2,8 @@
 
 Aplicación interna del staff. El administrador publica tareas, edita los lugares, asigna responsables y gestiona usuarios. El estudiante consulta sus asignaciones desde el celular, comparte el checklist con sus compañeros y confirma la ejecución. El calendario permite elegir un día para consultar sus vencimientos.
 
+**Equipo:** Martin Bastidas y Ariel Bourgeat.
+
 **Aplicación:** https://interact2hack-parte-de-turno.chattyounce8.chatgpt.site
 **Repositorio del equipo:** https://github.com/REVERSE1406/Proyecto-Final-Preguntas
 
@@ -16,7 +18,7 @@ Aplicación interna del staff. El administrador publica tareas, edita los lugare
 
 ## Durante el turno
 
-- **Staff.** Crea usuarios y restablece sus claves. Para asignar la primera tarea, crea primero al menos un estudiante.
+- **Staff.** Crea usuarios, restablece sus claves y da de baja a estudiantes con confirmación. El resultado indica qué tareas quedaron sin asignar. Para asignar la primera tarea, crea primero al menos un estudiante.
 - **Lugares.** Incluye Salón Azul, Casablanca, Patio Interno Da Vinci y Patio Calderón. Renombrar una sede conserva sus tareas.
 - **Tareas.** Publica el título, instrucciones, lugar, vencimiento y checklist. La asignación admite varios estudiantes. La tarjeta final permite añadir observaciones.
 - **Ejecución.** Cada responsable debe abrir la ficha antes del plazo. Con la ficha abierta puede terminar después. Al salir pierde el permiso de continuar tarde. Las confirmaciones posteriores al plazo conservan la señal «Tardía».

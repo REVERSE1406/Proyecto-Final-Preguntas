@@ -75,10 +75,12 @@
     chosenDay = "",
     month = "",
     busy = false,
+    interaction = 0,
     lastFocus,
     authMode = "admin";
   const admin = () => user?.role === "admin",
     student = () => user?.role === "student",
+    availableStaff = (u) => u.role === "student" && u.active !== false,
     active = () => db.tasks.filter((t) => !t.archivedAt),
     place = (id) => db.places.find((p) => p.id === id)?.name || "Lugar",
     person = (id) => db.users.find((p) => p.id === id)?.name || "Staff",
@@ -278,7 +280,7 @@
   }
   const sectionHead = (title, action = "", label = "") =>
     '<div class="sectionhead"><h2>' +
-    title +
+    esc(title) +
     "</h2>" +
     (action ? btn("nav", label, "", "textBtn", action) : "") +
     "</div>";
@@ -439,7 +441,7 @@
       (!student()
         ? '<label>Responsable<select id="personfilter"><option value="">Todo el staff</option>' +
           db.users
-            .filter((u) => u.role === "student")
+            .filter(availableStaff)
             .map(
               (u) =>
                 '<option value="' +
@@ -568,15 +570,18 @@
             "</strong><small>" +
             esc(u.email) +
             '</small></div><div class="staffActions">' +
-            btn(
-              "staffgo",
-              active().filter((t) => t.assignees.includes(u.id)).length +
-                " tareas asignadas",
-              "task",
-              "",
-              u.id,
-            ) +
-            btn("reset", "Restablecer clave", "edit", "", u.id) +
+            (availableStaff(u)
+              ? btn(
+                  "staffgo",
+                  active().filter((t) => t.assignees.includes(u.id)).length +
+                    " tareas asignadas",
+                  "task",
+                  "",
+                  u.id,
+                ) +
+                btn("reset", "Restablecer clave", "edit", "", u.id) +
+                btn("deactivate", "Dar de baja", "", "danger", u.id)
+              : '<span class="error">Cuenta dada de baja</span>') +
             "</div></article>",
         )
         .join("") +
@@ -628,7 +633,7 @@
         );
       }).join("") +
       '</div></section><section class="panel daytasks">' +
-      sectionHead("Tareas del " + esc(date(chosenDay + "T12:00:00Z"))) +
+      sectionHead("Tareas del " + date(chosenDay + "T12:00:00Z")) +
       list.map((t) => row(t)).join("") +
       (!list.length ? empty("No hay tareas para este día.") : "") +
       "</section>"
@@ -854,7 +859,7 @@
         const arm = leader(cardBox, pinPt);
         return (
           '<g class="mapLink" data-for="' +
-          id +
+          esc(id) +
           '"><path d="M ' +
           arm.x1 +
           " " +
@@ -923,11 +928,12 @@
   }
   function modal(title, content, kicker = "PARTE DE TURNO") {
     const d = $("dialog");
+    const changed = d.querySelector("h2")?.textContent !== title;
     if (!d.open) lastFocus = document.activeElement;
     d.innerHTML =
       '<div class="modalhead"><div><span class="kicker">' +
       esc(kicker) +
-      "</span><h2>" +
+      '</span><h2 id="dialog-title">' +
       esc(title) +
       "</h2></div>" +
       btn("close", "×", "", "square") +
@@ -935,11 +941,15 @@
       content +
       '<p class="error" role="alert"></p>';
     if (!d.open) d.showModal();
+    if (changed) d.querySelector("[data-act=close]").focus();
   }
   function close() {
     if ($("dialog").open) $("dialog").close();
     selected = "";
   }
+  $("dialog").addEventListener("cancel", (event) => {
+    if (busy) event.preventDefault();
+  });
   $("dialog").addEventListener("close", () => {
     selected = "";
     api.closeTask?.().catch(error);
@@ -995,7 +1005,7 @@
         field("Hora límite · Ecuador", "time", "time", true, "16:00") +
         "</div><fieldset><legend>Responsables · opcional</legend>" +
         picks(
-          db.users.filter((u) => u.role === "student"),
+          db.users.filter(availableStaff),
           "people",
           [],
           true,
@@ -1033,7 +1043,7 @@
         field("Hora límite · Ecuador", "time", "time", true, time(t.due)) +
         "</div><fieldset><legend>Responsables</legend>" +
         picks(
-          db.users.filter((u) => u.role === "student"),
+          db.users.filter(availableStaff),
           "people",
           t.assignees,
           true,
@@ -1049,6 +1059,7 @@
   }
   function detail(t) {
     const flash = stepFlash;
+    const focusedStep = document.activeElement?.dataset.step;
     stepFlash = "";
     const done = t.steps.filter((s) => s.done).length,
       editable = student() && !t.completedAt;
@@ -1140,6 +1151,8 @@
       "FICHA DE TAREA",
     );
     selected = t.id;
+    const step = flash || focusedStep;
+    if (step) $("dialog").querySelector('[data-step="' + CSS.escape(step) + '"]')?.focus();
   }
   function go(v) {
     close();
@@ -1150,7 +1163,7 @@
     render();
     window.scrollTo(0, 0);
   }
-  async function action(a, id) {
+  async function action(a, id, control) {
     if (a === "authmode") {
       if (user?.mustChange) return;
       authMode = id === "staff" ? "staff" : "admin";
@@ -1223,23 +1236,72 @@
           " y deberá elegir una nueva al ingresar.</p>" +
           btn("doReset", "Generar clave temporal", "", "primary", id),
       );
-    if (a === "doReset" && admin()) {
-      const r = await api.resetUser(id);
+    if (a === "doReset" && admin())
+      return saveWithRetry(control, () => api.resetUser(id), (r) =>
+        modal(
+          "Clave temporal",
+          "<p>Entrega esta clave en privado a " +
+            esc(person(id)) +
+            ".</p><code>" +
+            esc(r.password) +
+            "</code>",
+        ),
+        { replaySafe: false },
+      );
+    if (a === "deactivate" && admin() &&
+        db.users.some((u) => u.id === id && availableStaff(u)))
       return modal(
-        "Clave temporal",
-        "<p>Entrega esta clave en privado a " +
-          esc(person(id)) +
-          ".</p><code>" +
-          esc(r.password) +
-          "</code>",
+        "Dar de baja a " + person(id),
+        "<p>Perderá el acceso al turno. Las tareas abiertas con otro responsable conservarán su asignación y avance.</p>" +
+          '<div class="actionbar">' +
+          btn("close", "Cancelar") +
+          btn("doDeactivate", "Confirmar baja", "", "danger", id) +
+          "</div>",
+        "ADMINISTRACIÓN",
+      );
+    if (a === "doDeactivate" && admin() &&
+        db.users.some((u) => u.id === id && availableStaff(u))) {
+      const name = person(id);
+      const affected = new Set();
+      return saveWithRetry(
+        control,
+        async () => {
+          // Conserva los candidatos incluso si se pierde la respuesta del primer intento.
+          const before = await api.load();
+          before.tasks
+            .filter((t) => !t.archivedAt && !t.completedAt && t.assignees.includes(id))
+            .forEach((t) => affected.add(t.id));
+          return api.deactivateUser(id);
+        },
+        async () => {
+          await refresh();
+          const unassigned = active().filter(
+            (t) => affected.has(t.id) && !t.completedAt && !t.assignees.length,
+          );
+          modal(
+            "Baja registrada",
+            "<p>" + esc(name) + " ya no tiene acceso al turno.</p>" +
+              (unassigned.length
+                ? "<h3>Tareas que quedaron sin asignar</h3><ul>" +
+                  unassigned.map((t) => "<li>" + esc(t.title) + "</li>").join("") +
+                  "</ul>" +
+                  btn("filtergo", "Ver tareas sin asignar", "", "primary", "No asignada")
+                : "<p>Ninguna tarea quedó sin asignar.</p>") +
+              btn("close", "Cerrar"),
+            "ADMINISTRACIÓN",
+          );
+          lastFocus = $("main").querySelector("[data-act=user]");
+        },
       );
     }
     if (a === "new" && admin()) return newtask();
     if (a === "confirm") {
-      await api.completeTask(selected);
-      close();
-      await refresh();
-      return message("Ejecución confirmada. El tablero ya está actualizado.");
+      const taskId = selected;
+      return saveWithRetry(control, () => api.completeTask(taskId), async () => {
+        await refresh();
+        close();
+        message("Ejecución confirmada. El tablero ya está actualizado.");
+      });
     }
     if (a === "editplace" && admin())
       return modal(
@@ -1272,7 +1334,7 @@
           esc(id) +
           '">' +
           picks(
-            db.users.filter((u) => u.role === "student"),
+            db.users.filter(availableStaff),
             "people",
             t.assignees,
             true,
@@ -1287,12 +1349,69 @@
         "<p>Se retirará del tablero y se conservará su historial.</p>" +
           btn("doArchive", "Confirmar archivo", "", "primary", id),
       );
-    if (a === "doArchive") {
-      await api.archiveTask(id);
-      close();
-      await refresh();
-      message("Tarea archivada.");
+    if (a === "doArchive" && admin())
+      return saveWithRetry(control, () => api.archiveTask(id), async () => {
+        await refresh();
+        close();
+        message("Tarea archivada.");
+      });
+  }
+  const saveIssues = new WeakMap();
+  function saveWithRetry(control, write, after = refresh, { replaySafe = true } = {}) {
+    saveIssues.get(control)?.remove();
+    let saved = false;
+    let result;
+    let issue;
+    async function attempt() {
+      if (!control.disabled) control.focus();
+      issue?.remove();
+      control.disabled = true;
+      const offline = !saved && navigator.onLine === false;
+      let uncertain = false;
+      try {
+        if (offline) throw Error("Sin conexión. Vuelve a conectarte para guardar.");
+        if (!saved) {
+          result = await write();
+          saved = true;
+        }
+        await after(result);
+      } catch (e) {
+        if (!control.isConnected) return error(e);
+        issue = document.createElement("div");
+        issue.className = "saveIssue";
+        saveIssues.set(control, issue);
+        uncertain = !saved && !offline && !replaySafe &&
+          (e instanceof TypeError || e.status === 408 || e.status >= 500);
+        const feedback = document.createElement("p");
+        feedback.className = "error";
+        feedback.setAttribute("role", "alert");
+        feedback.textContent = saved
+          ? "El cambio se guardó. No se pudo actualizar la vista."
+          : uncertain
+            ? "No pudimos confirmar el guardado. Comprueba el resultado antes de volver a realizar el cambio."
+            : e instanceof TypeError
+              ? "Se perdió la conexión al guardar. Revisa tu conexión."
+              : e.message || "No se pudo guardar el cambio.";
+        issue.append(feedback);
+        if (saved && control.dataset.act === "doDeactivate") {
+          control.closest(".actionbar").querySelector("[data-act=close]").textContent = "Cerrar";
+        }
+        if (!uncertain && (saved || !e.status || e.status >= 500 || e.status === 408 || e.status === 429)) {
+          const retry = document.createElement("button");
+          retry.type = "button";
+          retry.textContent = "Reintentar";
+          retry.addEventListener("click", () => guarded(attempt));
+          issue.append(retry);
+        }
+        const anchor = control.closest("label") || control;
+        anchor.after(issue);
+        issue.querySelector("button")?.focus();
+      } finally {
+        // Una escritura confirmada solo puede reintentar la actualización.
+        control.disabled = (saved || uncertain) && Boolean(issue?.isConnected);
+      }
     }
+    return attempt();
   }
   function error(e) {
     const text = e.message || "No se pudo guardar. Revisa tu conexión.";
@@ -1305,6 +1424,7 @@
   async function guarded(fn) {
     if (busy) return;
     busy = true;
+    interaction++;
     try {
       await fn();
     } catch (e) {
@@ -1347,6 +1467,9 @@
   });
   document.addEventListener("input", (e) => {
     const input = e.target;
+    const form = input.closest("form");
+    const submit = form?.querySelector("button");
+    if (submit && !submit.disabled) saveIssues.get(submit)?.remove();
     if (input.dataset.find === "staff") {
       const q = input.value.trim().toLowerCase();
       let n = 0;
@@ -1376,8 +1499,8 @@
     const b = e.target.closest("[data-act]");
     if (b) {
       e.preventDefault();
-      guarded(() => action(b.dataset.act, b.dataset.id || ""));
-    } else if (e.target.closest(".brand")) {
+      guarded(() => action(b.dataset.act, b.dataset.id || "", b));
+    } else if (!busy && e.target.closest(".brand")) {
       e.preventDefault();
       go("Tablero");
     }
@@ -1395,113 +1518,105 @@
       const el = e.target,
         value = el.checked;
       el.checked = !value;
-      guarded(async () => {
-        await api.toggleStep(selected, el.dataset.step, value);
-        await refresh();
-        stepFlash = el.dataset.step;
-        const task = db.tasks.find((t) => t.id === selected);
-        if (task) detail(task);
-      });
+      const taskId = selected;
+      guarded(() =>
+        saveWithRetry(el, () => api.toggleStep(taskId, el.dataset.step, value), async () => {
+          await refresh();
+          stepFlash = el.dataset.step;
+          const task = db.tasks.find((t) => t.id === taskId);
+          if (task && selected === taskId) detail(task);
+        }),
+      );
     }
   });
   document.addEventListener("submit", (e) => {
     e.preventDefault();
     const f = e.target,
+      control = e.submitter || f.querySelector("button"),
       d = new FormData(f),
       v = (k) => String(d.get(k) || "").trim(),
       id = f.dataset.id;
+    if (!control || control.disabled) return;
     guarded(async () => {
       switch (f.dataset.form) {
         case "login":
           user = await api.login(v("email"), String(d.get("password")));
-          break;
+          return refresh();
         case "password":
-          await api.changePassword(String(d.get("password")));
-          user = await api.session();
-          break;
-        case "task": {
-          const steps = v("steps")
-            .split(/\r?\n/)
-            .map((s) => s.trim())
-            .filter(Boolean);
+          return saveWithRetry(
+            control,
+            () => api.changePassword(String(d.get("password"))),
+            async (email) => {
+              if (user.mustChange) user = await api.login(email, String(d.get("password")));
+              await refresh();
+            },
+            { replaySafe: false },
+          );
+        case "task":
+        case "edit": {
+          const editing = f.dataset.form === "edit";
+          const extraSteps = v(editing ? "extra" : "steps").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+          const steps = editing
+            ? [...f.querySelectorAll("input[name=step]")]
+                .map((el) => ({ id: el.dataset.sid, text: el.value.trim() }))
+                .concat(extraSteps.map((text) => ({ text })))
+            : extraSteps;
           if (!steps.length || !v("title") || !v("description"))
             throw Error("Escribe un título, instrucciones y al menos un paso.");
-          await api.createTask({
+          const task = {
             title: v("title"),
             description: v("description"),
             placeId: v("placeId"),
-            due: new Date(
-              v("date") + "T" + v("time") + ":00-05:00",
-            ).toISOString(),
+            due: new Date(v("date") + "T" + v("time") + ":00-05:00").toISOString(),
             assignees: d.getAll("people"),
             steps,
             notes: v("notes"),
-          });
-          go("Tareas");
-          message("Tarea creada.");
-          break;
-        }
-        case "edit": {
-          const steps = [...f.querySelectorAll("input[name=step]")].map(
-            (el) => ({ id: el.dataset.sid, text: el.value.trim() }),
-          );
-          steps.push(
-            ...v("extra")
-              .split(/\r?\n/)
-              .map((x) => x.trim())
-              .filter(Boolean)
-              .map((text) => ({ text })),
-          );
-          await api.editTask(id, {
-            title: v("title"),
-            description: v("description"),
-            placeId: v("placeId"),
-            due: new Date(
-              v("date") + "T" + v("time") + ":00-05:00",
-            ).toISOString(),
-            assignees: d.getAll("people"),
-            steps,
-            notes: v("notes"),
-          });
-          close();
-          message("Cambios guardados.");
-          break;
+          };
+          return saveWithRetry(control, () => editing ? api.editTask(id, task) : api.createTask(task), async () => {
+            await refresh();
+            if (editing) close();
+            else go("Tareas");
+            message(editing ? "Cambios guardados." : "Tarea creada.");
+          }, { replaySafe: editing });
         }
         case "place":
           if (!v("name")) throw Error("Escribe el nombre del lugar.");
-          await api.savePlace({ id: id || undefined, name: v("name") });
-          close();
-          break;
+          return saveWithRetry(control, () => api.savePlace({ id: id || undefined, name: v("name") }), async () => {
+            await refresh();
+            close();
+          }, { replaySafe: Boolean(id) });
         case "user": {
           if (!v("name")) throw Error("Escribe el nombre del estudiante.");
-          const r = await api.createUser({
+          return saveWithRetry(control, () => api.createUser({
             name: v("name"),
             email: v("email").toLowerCase(),
-          });
-          modal(
-            "Acceso generado",
-            "<p>Entrega esta clave temporal en privado a " +
-              esc(v("email")) +
-              ".</p><code>" +
-              esc(r.password) +
-              "</code>",
-          );
-          break;
+          }), async (r) => {
+            await refresh();
+            modal(
+              "Acceso generado",
+              "<p>Entrega esta clave temporal en privado a " +
+                esc(v("email")) +
+                ".</p><code>" +
+                esc(r.password) +
+                "</code>",
+            );
+          }, { replaySafe: false });
         }
         case "assign":
-          await api.assignTask(id, d.getAll("people"));
-          close();
-          break;
+          return saveWithRetry(control, () => api.assignTask(id, d.getAll("people")), async () => {
+            await refresh();
+            close();
+          });
         case "observe": {
           const key = selected;
           if (!v("text")) throw Error("Escribe una observación.");
-          await api.observeTask(key, v("text"));
-          await refresh();
-          detail(db.tasks.find((t) => t.id === key));
-          return;
+          return saveWithRetry(control, () => api.observeTask(key, v("text")), async () => {
+            await refresh();
+            const task = db.tasks.find((t) => t.id === key);
+            if (task && selected === key) detail(task);
+          }, { replaySafe: false });
         }
       }
-      await refresh();
     });
   });
   async function boot() {
@@ -1521,7 +1636,7 @@
   boot();
   let reading = false;
   setInterval(async () => {
-    if (!user || user.mustChange || busy || reading || document.hidden) return;
+    if (!user || user.mustChange || busy || reading || document.hidden || document.querySelector("#dialog[open] .saveIssue, #main .saveIssue")) return;
     const d = $("dialog"),
       focused = document.activeElement;
     if (
@@ -1533,11 +1648,12 @@
       return;
     if (focused?.matches("input,select,textarea")) return;
     const account = user.id,
-      taskId = selected;
+      taskId = selected,
+      version = interaction;
     reading = true;
     try {
       const next = await api.load();
-      if (busy || user?.id !== account || selected !== taskId) return;
+      if (busy || version !== interaction || user?.id !== account || selected !== taskId) return;
       const prior = db.tasks.find((t) => t.id === taskId);
       db = next;
       if (d.open && taskId) {
