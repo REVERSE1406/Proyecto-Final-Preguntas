@@ -181,7 +181,18 @@
     createUser: ({ name, email }) => edge({ action: "create", name, email }),
     resetUser: (userId) => edge({ action: "reset", userId }),
     deactivateUser: (userId) => edge({ action: "deactivate", userId }),
-    reinstateUser: (userId) => edge({ action: "reinstate", userId }),
+    async reinstateUser(userId) {
+      try {
+        return await edge({ action: "reinstate", userId });
+      } catch (error) {
+        if (error.status === 400 && error.message === "Operación desconocida.")
+          throw Object.assign(
+            Error("El servidor aún no admite la reintegración. Avisa al equipo de soporte."),
+            { status: error.status },
+          );
+        throw error;
+      }
+    },
     editTask: (id, t) =>
       rpc("edit", {
         p_task: id,

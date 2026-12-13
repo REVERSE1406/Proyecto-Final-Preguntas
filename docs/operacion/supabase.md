@@ -22,6 +22,10 @@ Para comprobar la baja de punta a punta, usa una cuenta de staff de prueba. Así
 
 Para actualizar un proyecto existente, aplica `20261213231830_staff_reinstatement.sql` con `supabase db push` y después vuelve a desplegar `staff-access` con el comando del paso 3. Haz ambos pasos antes de publicar la interfaz: la versión anterior de la función no reconoce `reinstate`.
 
+Si al confirmar aparece «Operación desconocida» o «El servidor aún no admite la reintegración», comprueba el proyecto al que apunta `dist/config.js` en la versión publicada. En ese proyecto, confirma que el historial de migraciones contiene `20261213231830`, que existe `public.staff_reinstate(uuid)` y que la versión activa de `staff-access` contiene la acción `reinstate`. Un despliegue de GitHub Pages actualiza la interfaz, no Supabase.
+
+En [ProyectoWebFinal](https://supabase.com/dashboard/project/agpcspbavuismseodyol) quedaron verificadas la migración `20261213231830` y la versión 4 de `staff-access`. La RPC está disponible para `authenticated` (con control de administrador dentro de la RPC), pero no para `anon`. El endpoint público respondió `200` a `OPTIONS` y `405` a `GET`; esta comprobación no reintegra cuentas ni sustituye la prueba con una cuenta de staff de prueba.
+
 El administrador puede seleccionar **Staff → Reintegrar**, o enviar `{"action":"reinstate","userId":"<uuid de la cuenta>"}` al endpoint `POST /functions/v1/staff-access` con su sesión. Un éxito o un reintento sobre una cuenta ya activa devuelve `200 {"ok":true}`. La función devuelve `400` ante un UUID inválido, `401` si falta la sesión o no es válida, `403` sin rol de administrador activo, `404` ante una cuenta inexistente y `409` si existe un bloqueo de Auth independiente de la baja.
 
 Con la misma cuenta de prueba usada en la baja, confirma que la ficha vuelve a activa, que su sesión anterior sigue sin acceso y que puede iniciar una nueva con su clave vigente. Comprueba que no se recuperan las asignaciones retiradas automáticamente. Asigna de nuevo una tarea abierta y verifica que puede ejecutarla con la nueva sesión y que conserva el historial previo.
