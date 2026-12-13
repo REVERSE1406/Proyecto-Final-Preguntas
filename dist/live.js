@@ -88,6 +88,7 @@
     email: row.email,
     role: row.role,
     mustChange: row.must_change,
+    active: row.active !== false,
   });
   async function session() {
     if (!enabled() || !sessionData()) return null;
@@ -124,7 +125,7 @@
     await edge({ action: "rotate", password });
     keep(null);
     opens.clear();
-    return login(email, password);
+    return email;
   }
   async function load() {
     const [users, places, rows, assigned, steps, notes, started, initialNotes] =
@@ -179,6 +180,7 @@
     load,
     createUser: ({ name, email }) => edge({ action: "create", name, email }),
     resetUser: (userId) => edge({ action: "reset", userId }),
+    deactivateUser: (userId) => edge({ action: "deactivate", userId }),
     editTask: (id, t) =>
       rpc("edit", {
         p_task: id,

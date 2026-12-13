@@ -36,36 +36,10 @@ La barra superior muestra el logo, las secciones y el menú de cuenta. El admini
 
 ### Secciones principales
 
-| Sección | Quién | Qué muestra |
-|---|---|---|
-| **Tablero** | Todos | Resume el turno: porcentaje de cumplimiento, vencidas primero, advertencia en las dos horas previas al plazo, indicador del día del evento (01, 02, 03) y filtros por estado. Un clic en el porcentaje abre las tareas completadas. ([captura](docs/specs/03-tablero/capturas/tablero.jpg)) |
-| **Tareas** | Todos | Lista de tareas con filtros por estado y lugar; administración también puede filtrar por responsable. El estudiante la ve como «Mis tareas». El administrador puede además ver las **Archivadas** y crear tareas. ([captura](docs/specs/01-publicacion/capturas/publicacion.jpg)) |
-| **Calendario** | Todos | Calendario del evento en hora de Ecuador. Al elegir un día lista las tareas que vencen ese día. ([captura](docs/specs/03-tablero/capturas/calendario.jpg)) |
-| **Lugares** | Todos | Las cuatro sedes (Salón Azul, Casablanca, Patio Interno Da Vinci y Patio Calderón) con su mapa y el número de tareas de cada una. El administrador puede crear y renombrar lugares. |
-| **Staff** | Solo administrador | Equipo de estudiantes con buscador por nombre o correo, tareas asignadas por persona, creación de usuarios y restablecimiento de claves. |
+**Equipo:** Martin Bastidas y Ariel Bourgeat.
 
-### Ventanas emergentes
-
-| Ventana | Quién | Para qué sirve |
-|---|---|---|
-| **Detalle de tarea** | Todos | Instrucciones, lugar, plazo, responsables y checklist compartido. El estudiante marca pasos, añade observaciones y confirma la ejecución. ([captura](docs/specs/02-ejecucion/capturas/ejecucion.jpg), [vista móvil](docs/specs/02-ejecucion/capturas/movil.jpg)) |
-| **Nueva tarea / Editar tarea** | Administrador | Título, instrucciones, lugar, vencimiento y pasos del checklist. |
-| **Asignar responsables** | Administrador | Selecciona uno o varios estudiantes activos para una tarea. |
-| **Archivar tarea** | Administrador | Retira la tarea del tablero y conserva su historial. |
-| **Nuevo lugar / Editar lugar** | Administrador | Alta y renombrado de sedes sin perder sus tareas. |
-| **Crear usuario** | Administrador | Alta de un estudiante. Al terminar aparece **Acceso generado** con la clave temporal. |
-| **Restablecer acceso / Clave temporal** | Administrador | Reemplaza la contraseña de un estudiante y muestra la nueva clave temporal para entregarla en privado. |
-| **Cuenta** | Todos | Se abre desde el perfil de la barra superior. Muestra el nombre y el correo, y permite cerrar sesión. |
-
-### Pantallas de error
-
-| Pantalla | Cuándo aparece |
-|---|---|
-| **404 · Página no encontrada** | La dirección no existe. |
-| **500 · Error del servicio** | Supabase devuelve 500 durante la carga inicial. |
-| **503 · Servicio no disponible** | Supabase devuelve 503 durante la carga inicial. |
-
-Los errores al guardar no cambian de pantalla: se muestran en la vista donde ocurrieron.
+**Aplicación:** https://reverse1406.github.io/Proyecto-Final-Preguntas/dist/ 
+**Repositorio del equipo:** https://github.com/REVERSE1406/Proyecto-Final-Preguntas
 
 ## Activar Supabase
 
@@ -80,8 +54,7 @@ Los errores al guardar no cambian de pantalla: se muestran en la vista donde ocu
 
 ## Durante el turno
 
-- **Staff.** Crea usuarios y restablece sus claves. Para asignar la primera tarea, crea primero al menos un estudiante.
-- **Baja de staff.** El administrador puede dar de baja una cuenta mediante la acción `deactivate` de `staff-access`. La cuenta no se borra: se bloquea el acceso y se conserva su historial. Se retiran sus asignaciones abiertas: si era la única responsable, la tarea queda sin asignar; si la compartía, sus compañeros conservan la asignación y el avance. Un administrador no puede darse de baja a sí mismo ni dejar el sistema sin un administrador activo. El botón en la pantalla Staff está en desarrollo.
+- **Staff.** Crea usuarios, restablece sus claves y da de baja a estudiantes con confirmación. El resultado indica qué tareas quedaron sin asignar. Para asignar la primera tarea, crea primero al menos un estudiante.
 - **Lugares.** Incluye Salón Azul, Casablanca, Patio Interno Da Vinci y Patio Calderón. Renombrar una sede conserva sus tareas.
 - **Tareas.** Publica el título, instrucciones, lugar, vencimiento y checklist. La asignación admite varios estudiantes. La tarjeta final permite añadir observaciones.
 - **Ejecución.** Cada responsable debe abrir la ficha antes del plazo. Con la ficha abierta puede terminar después. Al salir pierde el permiso de continuar tarde. Las confirmaciones posteriores al plazo conservan la señal «Tardía».
