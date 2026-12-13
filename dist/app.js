@@ -104,10 +104,10 @@
     if (!t.assignees.length) return "No asignada";
     return t.steps.some((s) => s.done) ? "En progreso" : "Pendiente";
   }
-  const soon = (t) =>
-    !t.completedAt &&
-    new Date(t.due) > now() &&
-    new Date(t.due) - now() <= 7200000;
+  const soon = (t) => {
+    const remaining = new Date(t.due) - now();
+    return !t.completedAt && remaining > 0 && remaining <= 7200000;
+  };
   const statusInfo = {
     "No asignada": ["disc", "neutral"],
     "En progreso": ["activity", "purple"],
@@ -199,9 +199,10 @@
         : "") +
       "</div>";
   }
-  function row(t) {
+  function row(t, showDeadline = false) {
     const s = state(t),
-      done = t.steps.filter((x) => x.done).length;
+      done = t.steps.filter((x) => x.done).length,
+      deadline = showDeadline && soon(t);
     return (
       '<button class="taskrow" data-act="detail" data-id="' +
       esc(t.id) +
@@ -233,7 +234,10 @@
       done +
       "/" +
       t.steps.length +
-      ' pasos</small></span><span class="rowstate">' +
+      ' pasos</small></span><span class="rowstate' +
+      (deadline ? " withDeadline" : "") +
+      '">' +
+      (deadline ? badge("Por vencer") : "") +
       badge(s, "row-" + t.id) +
       "</span>" +
       icon("chev", 15) +
@@ -395,7 +399,7 @@
       '</div><div class="lower"><section class="panel queue">' +
       sectionHead("Cola de tareas", "Tareas", "Ver todas") +
       filters() +
-      list.slice(0, 4).map(row).join("") +
+      list.slice(0, 4).map((t) => row(t, true)).join("") +
       (!list.length ? empty("No hay tareas en este estado.") : "") +
       '</section><section class="panel venues">' +
       sectionHead("Lugares", "Lugares", "Ver lugares") +
@@ -450,7 +454,7 @@
           "</select></label>"
         : "") +
       "</div>" +
-      list.map(row).join("") +
+      list.map((t) => row(t)).join("") +
       (!list.length ? empty("No hay tareas con estos filtros.") : "") +
       "</section>"
     );
@@ -467,7 +471,7 @@
       y: "18.5%",
       card: "left:50%;top:0;transform:translateX(-50%)",
     },
-    casablanca: { x: "48.5%", y: "17%", card: "right:0;top:34%" },
+    casablanca: { x: "56.55%", y: "18.67%", card: "right:0;top:34%" },
     "patio calderon": { x: "21%", y: "43%", card: "left:2%;top:68%" },
   };
   function mapCard(p, spot) {
@@ -552,18 +556,18 @@
         "Equipo de staff",
         btn("user", "Crear usuario", "plus", "primary"),
       ) +
-      '<label class="finder">Buscar en el equipo<input type="search" data-find="staff" placeholder="Nombre o correo" autocomplete="off"></label><p class="findEmpty" data-empty="staff" hidden>Nadie coincide con esa búsqueda.</p><div class="tileGrid">' +
+      '<label class="finder">Buscar en el equipo<input type="search" data-find="staff" placeholder="Nombre o correo" autocomplete="off"></label><p class="findEmpty" data-empty="staff" hidden>Nadie coincide con esa búsqueda.</p><div class="staffList">' +
       db.users
         .filter((u) => u.role === "student")
         .map(
           (u) =>
             '<article class="panel staffcard"><span class="avatar">' +
             esc(initials(u.name)) +
-            "</span><strong>" +
+            '</span><div class="staffIdentity"><strong>' +
             esc(u.name) +
             "</strong><small>" +
             esc(u.email) +
-            "</small>" +
+            '</small></div><div class="staffActions">' +
             btn(
               "staffgo",
               active().filter((t) => t.assignees.includes(u.id)).length +
@@ -573,7 +577,7 @@
               u.id,
             ) +
             btn("reset", "Restablecer clave", "edit", "", u.id) +
-            "</article>",
+            "</div></article>",
         )
         .join("") +
       "</div>"
@@ -625,7 +629,7 @@
       }).join("") +
       '</div></section><section class="panel daytasks">' +
       sectionHead("Tareas del " + esc(date(chosenDay + "T12:00:00Z"))) +
-      list.map(row).join("") +
+      list.map((t) => row(t)).join("") +
       (!list.length ? empty("No hay tareas para este día.") : "") +
       "</section>"
     );
@@ -724,6 +728,7 @@
               Staff: staff,
             }[view] || dashboard
           )();
+    window.CursorTrail?.setEnabled(!user);
     placeThumb(false);
     queueMotion();
   }
